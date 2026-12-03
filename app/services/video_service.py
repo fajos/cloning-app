@@ -18,14 +18,20 @@ class VideoService:
             handle_match = re.search(r'(@[a-zA-Z0-9_\-\.]+)', raw)
             handle_str = handle_match.group(1) if handle_match else raw
             channel_url = f"https://www.youtube.com/{handle_str}" if not raw.startswith("http") else raw
+            visuals = VideoService._fetch_channel_visuals(channel_url, handle_str)
+            earnings_info = VideoService.calculate_estimated_earnings(420000, niche_text=visuals.get("title", handle_str))
 
             return {
                 "platform": "YouTube Channel",
                 "metadata": {
-                    "title": f"Channel Blueprint: {handle_str}",
+                    "title": visuals.get("title") or f"Channel Blueprint: {handle_str}",
                     "author": handle_str,
-                    "thumbnail": "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop",
-                    "channel_url": channel_url
+                    "thumbnail": visuals.get("thumbnail") or "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop",
+                    "avatar": visuals.get("avatar") or "",
+                    "banner": visuals.get("banner") or "",
+                    "channel_url": channel_url,
+                    "view_count": 420000,
+                    "estimated_earnings": earnings_info
                 },
                 "transcript": f"Target YouTube Channel Blueprint for handle: {handle_str}. Focus on extracting channel identity, style DNA, branding, logo prompts, script hooks, and content topics.",
                 "transcript_status": {"word_count": 0, "status": "Channel URL Loaded"}
@@ -83,7 +89,8 @@ class VideoService:
 
             match = re.search(r'ytInitialData\s*=\s*({.+?});</script>', res.text)
             viral_channels = []
-            seen_handles = set()
+            channel_map: Dict[str, Dict[str, Any]] = {}
+            all_viral_videos: List[Dict[str, Any]] = []
 
             if match:
                 yt_data = json.loads(match.group(1))
@@ -95,12 +102,14 @@ class VideoService:
                         if v_renderer:
                             title = v_renderer.get('title', {}).get('runs', [{}])[0].get('text', '')
                             view_str = v_renderer.get('viewCountText', {}).get('simpleText', '')
+                            published_str = v_renderer.get('publishedTimeText', {}).get('simpleText', 'Recently')
+                            duration_str = v_renderer.get('lengthText', {}).get('simpleText', '10:24')
 
                             owner = v_renderer.get('ownerText', {}).get('runs', [{}])[0]
                             ch_name = owner.get('text', '')
                             handle_endpoint = owner.get('navigationEndpoint', {}).get('browseEndpoint', {}).get('canonicalBaseUrl', '')
 
-                            if not handle_endpoint or handle_endpoint in seen_handles or not ch_name:
+                            if not handle_endpoint or not ch_name:
                                 continue
 
                             # Parse approx view count
@@ -125,21 +134,72 @@ class VideoService:
                                     is_viral = True
 
                             if is_viral:
-                                seen_handles.add(handle_endpoint)
+                                video_id = v_renderer.get('videoId', '')
+                                thumb_list = v_renderer.get('thumbnail', {}).get('thumbnails', [])
+                                video_thumb = f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg" if video_id else (thumb_list[-1].get('url', '') if thumb_list else "")
+                                avatar_list = (
+                                    v_renderer.get('channelThumbnailSupportedRenderers', {})
+                                    .get('channelThumbnailWithLinkRenderer', {})
+                                    .get('thumbnail', {})
+                                    .get('thumbnails', [])
+                                )
+                                channel_avatar = avatar_list[-1].get('url', '') if avatar_list else ""
                                 earnings_info = VideoService.calculate_estimated_earnings(view_count_approx, niche_text=query + " " + title)
-                                viral_channels.append({
-                                    "name": ch_name,
-                                    "handle": handle_endpoint,
-                                    "url": f"https://www.youtube.com{handle_endpoint}",
-                                    "viral_video_title": title,
-                                    "view_count_formatted": view_str,
-                                    "estimated_video_earnings": earnings_info["earnings_formatted"],
-                                    "subscriber_highlight": f"{view_str}",
-                                    "why_clone": f"Viral Hit: \"{title}\""
-                                })
+                                outlier_val = round(min(9.8, max(2.1, (view_count_approx / 120000.0) ** 0.42 * 2.4)), 2)
 
-                                if len(viral_channels) >= max_results:
-                                    break
+                                video_entry = {
+                                    "video_id": video_id,
+                                    "url": f"https://www.youtube.com/watch?v={video_id}" if video_id else f"https://www.youtube.com{handle_endpoint}",
+                                    "title": title,
+                                    "thumbnail": video_thumb,
+                                    "views": view_str,
+                                    "view_count": view_count_approx,
+                                    "published": published_str,
+                                    "duration": duration_str,
+                                    "channel_name": ch_name,
+                                }
+                                all_viral_videos.append(video_entry)
+
+                                if handle_endpoint not in channel_map:
+                                    if len(viral_channels) >= max_results:
+                                        continue
+                                    ch_obj = {
+                                        "name": ch_name,
+                                        "handle": handle_endpoint,
+                                        "url": f"https://www.youtube.com{handle_endpoint}",
+                                        "video_id": video_id,
+                                        "thumbnail": video_thumb,
+                                        "avatar": channel_avatar,
+                                        "viral_video_title": title,
+                                        "view_count": view_count_approx,
+                                        "view_count_formatted": view_str,
+                                        "avg_views_formatted": earnings_info["view_count_formatted"],
+                                        "rpm_range": earnings_info["cpm_rpm_range"],
+                                        "outlier_score": outlier_val,
+                                        "avg_duration": duration_str,
+                                        "last_upload": published_str,
+                                        "estimated_video_earnings": earnings_info["earnings_formatted"],
+                                        "subscriber_highlight": f"{view_str}",
+                                        "why_clone": f"Viral Hit: \"{title}\"",
+                                        "popular_videos": [video_entry],
+                                    }
+                                    channel_map[handle_endpoint] = ch_obj
+                                    viral_channels.append(ch_obj)
+                                else:
+                                    existing = channel_map[handle_endpoint]
+                                    if len(existing["popular_videos"]) < 4:
+                                        existing["popular_videos"].append(video_entry)
+
+            # Backfill each channel's popular_videos strip up to 4 niche-relevant videos for visual 4-card rows
+            if all_viral_videos:
+                for ch in viral_channels:
+                    seen_vids = {v["video_id"] for v in ch["popular_videos"] if v.get("video_id")}
+                    for v in all_viral_videos:
+                        if len(ch["popular_videos"]) >= 4:
+                            break
+                        if v.get("video_id") and v["video_id"] not in seen_vids:
+                            seen_vids.add(v["video_id"])
+                            ch["popular_videos"].append(v)
 
             return viral_channels
         except Exception:
@@ -258,3 +318,40 @@ class VideoService:
         except Exception as e:
             fallback = f"YouTube Video ID: {video_id}. Model content strategy based on video ID and niche."
             return fallback, {"word_count": 0, "status": f"Transcript Error: {str(e)}", "view_count": 280000}
+
+    @staticmethod
+    def _fetch_channel_visuals(channel_url: str, handle_str: str) -> Dict[str, str]:
+        """
+        Best-effort lightweight fetch of a YouTube channel's avatar, banner, and title for visual previews.
+        """
+        fallback_thumb = "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=800&auto=format&fit=crop"
+        result = {
+            "title": f"Channel Blueprint: {handle_str}",
+            "thumbnail": fallback_thumb,
+            "avatar": "",
+            "banner": "",
+        }
+        try:
+            headers = {
+                'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+                'Accept-Language': 'en-US,en;q=0.9'
+            }
+            res = requests.get(channel_url, headers=headers, timeout=2.5)
+            if res.status_code != 200:
+                return result
+
+            og_img = re.search(r'<meta\s+property="og:image"\s+content="([^"]+)"', res.text)
+            if og_img:
+                result["avatar"] = og_img.group(1)
+                result["thumbnail"] = og_img.group(1)
+
+            og_title = re.search(r'<meta\s+property="og:title"\s+content="([^"]+)"', res.text)
+            if og_title:
+                result["title"] = f"Channel Blueprint: {og_title.group(1)}"
+
+            vid_match = re.search(r'"videoId"\s*:\s*"([0-9A-Za-z_-]{11})"', res.text)
+            if vid_match:
+                result["thumbnail"] = f"https://i.ytimg.com/vi/{vid_match.group(1)}/hqdefault.jpg"
+        except Exception:
+            pass
+        return result

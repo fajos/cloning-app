@@ -19,26 +19,80 @@ app = FastAPI(
 )
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+ROOT_DIR = os.path.dirname(BASE_DIR)
+
+# Load local .env file if present (for local development outside Vercel)
+_env_path = os.path.join(ROOT_DIR, ".env")
+if os.path.isfile(_env_path):
+    try:
+        with open(_env_path, "r", encoding="utf-8") as _ef:
+            for _line in _ef:
+                _line = _line.strip()
+                if _line and not _line.startswith("#") and "=" in _line:
+                    _k, _v = _line.split("=", 1)
+                    _k = _k.strip()
+                    _v = _v.strip().strip('"').strip("'")
+                    if _k and _k not in os.environ and _v:
+                        os.environ[_k] = _v
+    except Exception:
+        pass
+
 app.mount("/static", StaticFiles(directory=os.path.join(BASE_DIR, "static")), name="static")
 templates = Jinja2Templates(directory=os.path.join(BASE_DIR, "templates"))
+
+
+def _clean_env(name: str) -> str:
+    return (os.getenv(name, "") or "").strip().strip('"').strip("'")
+
+
+def _resolve_provider_and_key(requested_provider: Optional[str], client_api_key: Optional[str] = "") -> tuple[str, str]:
+    """
+    Resolves AI provider & API key from client override or backend env vars,
+    automatically falling back to whichever key (DEEPSEEK_API_KEY or GEMINI_API_KEY) is configured.
+    """
+    provider = (requested_provider or "deepseek").strip().lower()
+    if provider not in ("deepseek", "gemini"):
+        provider = "deepseek"
+
+    client_key = (client_api_key or "").strip()
+    if client_key:
+        return provider, client_key
+
+    primary_var = "DEEPSEEK_API_KEY" if provider == "deepseek" else "GEMINI_API_KEY"
+    primary_key = _clean_env(primary_var)
+    if primary_key:
+        return provider, primary_key
+
+    # Auto-fallback to the other provider if only one env var is set in Vercel / server
+    fallback_provider = "gemini" if provider == "deepseek" else "deepseek"
+    fallback_var = "GEMINI_API_KEY" if fallback_provider == "gemini" else "DEEPSEEK_API_KEY"
+    fallback_key = _clean_env(fallback_var)
+    if fallback_key:
+        return fallback_provider, fallback_key
+
+    return provider, ""
+
 
 class AnalyzeRequest(BaseModel):
     youtube_url: str = Field(..., description="Video URL or Channel URL")
     ai_provider: Optional[str] = Field("deepseek", description="AI Provider e.g. deepseek or gemini")
+    api_key: Optional[str] = Field("", description="Optional client API key override")
     target_format: str = Field("Auto-Detect", description="Target format e.g. Auto-Detect, Shorts, Long-form")
     target_tone: str = Field("Auto-Detect", description="Target tone e.g. Auto-Detect, Punchy, Storytelling")
 
 class NicheDiscoveryRequest(BaseModel):
     category: Optional[str] = "Finance & Wealth"
     ai_provider: Optional[str] = "deepseek"
+    api_key: Optional[str] = ""
 
 class NicheLaunchRequest(BaseModel):
     niche_id: str = Field(..., description="Selected niche ID")
     ai_provider: Optional[str] = Field("deepseek", description="AI Provider")
+    api_key: Optional[str] = ""
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    default_key_set = bool(os.getenv("DEEPSEEK_API_KEY") or os.getenv("GEMINI_API_KEY"))
+    default_key_set = bool(_clean_env("DEEPSEEK_API_KEY") or _clean_env("GEMINI_API_KEY"))
     return templates.TemplateResponse(
         request=request,
         name="index.html",
@@ -47,20 +101,23 @@ async def home(request: Request):
 
 @app.get("/health")
 async def health():
-    return {"status": "ok", "service": "TubeClone AI"}
+    return {
+        "status": "ok",
+        "service": "TubeClone AI",
+        "has_backend_key": bool(_clean_env("DEEPSEEK_API_KEY") or _clean_env("GEMINI_API_KEY")),
+    }
 
 @app.get("/api/trending-niches")
 async def get_trending_niches_get(
     category: str = Query("Finance & Wealth"),
-    ai_provider: str = Query("deepseek")
+    ai_provider: str = Query("deepseek"),
+    api_key: str = Query("")
 ):
-    provider = ai_provider.strip().lower() if ai_provider else "deepseek"
-    env_var = "DEEPSEEK_API_KEY" if provider == "deepseek" else "GEMINI_API_KEY"
-    api_key = os.getenv(env_var, "")
+    provider, resolved_key = _resolve_provider_and_key(ai_provider, api_key)
 
     res = NicheService.discover_dynamic_niches(
         category=category,
-        api_key=api_key,
+        api_key=resolved_key,
         ai_provider=provider
     )
     return JSONResponse(content=res)
@@ -68,13 +125,11 @@ async def get_trending_niches_get(
 @app.post("/api/trending-niches")
 async def get_trending_niches_post(payload: NicheDiscoveryRequest):
     cat = payload.category or "Finance & Wealth"
-    provider = (payload.ai_provider or "deepseek").lower()
-    env_var = "DEEPSEEK_API_KEY" if provider == "deepseek" else "GEMINI_API_KEY"
-    api_key = os.getenv(env_var, "")
+    provider, resolved_key = _resolve_provider_and_key(payload.ai_provider, payload.api_key)
 
     res = NicheService.discover_dynamic_niches(
         category=cat,
-        api_key=api_key,
+        api_key=resolved_key,
         ai_provider=provider
     )
     return JSONResponse(content=res)
@@ -82,19 +137,17 @@ async def get_trending_niches_post(payload: NicheDiscoveryRequest):
 @app.get("/api/launch-niche-channel")
 async def launch_niche_channel_get(
     niche_id: str = Query("stealth-wealth"),
-    ai_provider: str = Query("deepseek")
+    ai_provider: str = Query("deepseek"),
+    api_key: str = Query("")
 ):
-    provider = ai_provider.lower().strip() if ai_provider else "deepseek"
-    env_var = "DEEPSEEK_API_KEY" if provider == "deepseek" else "GEMINI_API_KEY"
-    key = os.getenv(env_var, "")
+    provider, key = _resolve_provider_and_key(ai_provider, api_key)
 
     if not key:
-        provider_name = "DeepSeek" if provider == "deepseek" else "Google Gemini"
         return JSONResponse(
             status_code=400,
             content={
                 "success": False,
-                "error": f"{provider_name} API Key is missing in backend environment variables ({env_var}). Please add it to your server configuration."
+                "error": "No AI API Key found in backend environment variables (DEEPSEEK_API_KEY or GEMINI_API_KEY). Please add it to your Vercel / server Environment Variables."
             }
         )
 
@@ -136,17 +189,14 @@ async def launch_niche_channel_get(
 @app.post("/api/launch-niche-channel")
 async def launch_niche_channel_post(payload: NicheLaunchRequest):
     target_id = payload.niche_id or "stealth-wealth"
-    provider = (payload.ai_provider or "deepseek").lower()
-    env_var = "DEEPSEEK_API_KEY" if provider == "deepseek" else "GEMINI_API_KEY"
-    key = os.getenv(env_var, "")
+    provider, key = _resolve_provider_and_key(payload.ai_provider, payload.api_key)
 
     if not key:
-        provider_name = "DeepSeek" if provider == "deepseek" else "Google Gemini"
         return JSONResponse(
             status_code=400,
             content={
                 "success": False,
-                "error": f"{provider_name} API Key is missing in backend environment variables ({env_var}). Please add it to your server configuration."
+                "error": "No AI API Key found in backend environment variables (DEEPSEEK_API_KEY or GEMINI_API_KEY). Please add it to your Vercel / server Environment Variables."
             }
         )
 
@@ -197,18 +247,15 @@ async def analyze_video(payload: AnalyzeRequest):
     transcript_text = video_info.get("transcript", "")
     transcript_status = video_info.get("transcript_status", {})
 
-    # 2. Determine Backend API Key
-    provider = payload.ai_provider.lower() if payload.ai_provider else "deepseek"
-    env_var = "DEEPSEEK_API_KEY" if provider == "deepseek" else "GEMINI_API_KEY"
-    api_key = os.getenv(env_var, "")
+    # 2. Determine Backend API Key (auto-falls back between DEEPSEEK_API_KEY & GEMINI_API_KEY)
+    provider, api_key = _resolve_provider_and_key(payload.ai_provider, payload.api_key)
 
     if not api_key:
-        provider_name = "DeepSeek" if provider == "deepseek" else "Google Gemini"
         return JSONResponse(
             status_code=400,
             content={
                 "success": False,
-                "error": f"{provider_name} API Key is missing in backend environment variables ({env_var}). Please add it to your Vercel / server Environment Variables."
+                "error": "No AI API Key found in backend environment variables (DEEPSEEK_API_KEY or GEMINI_API_KEY). Please add it to your Vercel / server Environment Variables."
             }
         )
 

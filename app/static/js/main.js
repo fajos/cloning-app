@@ -1,14 +1,14 @@
 let globalLastResult = null;
 let trendingNichesList = [];
 let currentNicheCategory = 'Finance & Wealth';
+let activeNicheFilter = 'all';
+let activeNicheSort = 'default';
 
-// Verified Active Partner & Affiliate Programs (ElevenLabs & VidIQ)
 const PARTNER_LINKS = {
-    elevenlabs: 'https://elevenlabs.io/affiliates', // 30% Recurring AI Voice
-    vidiq: 'https://vidiq.com/affiliates'           // Up to 40% Recurring YouTube SEO
+    elevenlabs: 'https://elevenlabs.io/affiliates',
+    vidiq: 'https://vidiq.com/affiliates'
 };
 
-// Explicitly assign to window so inline onclick handlers never fail
 window.toggleModal = toggleModal;
 window.toggleNicheExplorer = toggleNicheExplorer;
 window.switchNicheCategory = switchNicheCategory;
@@ -17,6 +17,24 @@ window.launchNicheChannel = launchNicheChannel;
 window.cloneChannelUrl = cloneChannelUrl;
 window.generateScriptForTopic = generateScriptForTopic;
 window.openPartnerTool = openPartnerTool;
+window.loadSampleVisualDashboard = loadSampleVisualDashboard;
+window.applyNicheFilter = applyNicheFilter;
+window.applyNicheSort = applyNicheSort;
+window.scrollToSection = scrollToSection;
+
+function scrollToSection(id) {
+    const el = document.getElementById(id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function loadSampleVisualDashboard() {
+    if (!window.TubeVisuals) return;
+    const sample = window.TubeVisuals.getSampleResult();
+    globalLastResult = sample;
+    renderResults(sample);
+    showResults();
+    showToast('Loaded Interactive Visual Studio Demo!');
+}
 
 function toggleModal(modalId, show) {
     const modal = document.getElementById(modalId);
@@ -31,16 +49,6 @@ function toggleModal(modalId, show) {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Bind Explore Niches Button directly
-    const exploreBtn = document.getElementById('explore-niches-btn');
-    if (exploreBtn) {
-        exploreBtn.addEventListener('click', (e) => {
-            e.preventDefault();
-            toggleNicheExplorer();
-        });
-    }
-
-    // Allow Enter key on custom search input
     const searchInput = document.getElementById('niche-search-input');
     if (searchInput) {
         searchInput.addEventListener('keypress', (e) => {
@@ -51,16 +59,13 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // Tab switching in results
     setupTabs();
 
-    // Form submission
     const analyzeForm = document.getElementById('analyze-form');
     if (analyzeForm) {
         analyzeForm.addEventListener('submit', handleFormSubmit);
     }
 
-    // Automatically load trending niches on page start
     loadTrendingNiches(currentNicheCategory);
 });
 
@@ -83,15 +88,7 @@ function searchCustomNiche() {
 function toggleNicheExplorer() {
     const sec = document.getElementById('niche-explorer-section');
     if (!sec) return;
-    if (sec.classList.contains('hidden')) {
-        sec.classList.remove('hidden');
-        loadTrendingNiches(currentNicheCategory);
-        setTimeout(() => {
-            sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 100);
-    } else {
-        sec.classList.add('hidden');
-    }
+    sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 async function switchNicheCategory(cat, clickedBtn) {
@@ -99,26 +96,70 @@ async function switchNicheCategory(cat, clickedBtn) {
 
     const btns = document.querySelectorAll('.niche-cat-btn');
     btns.forEach(b => {
-        b.className = 'niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap';
+        b.className = 'niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-50 text-slate-600 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer';
     });
 
     if (clickedBtn) {
-        clickedBtn.className = 'niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap';
+        clickedBtn.className = 'niche-cat-btn px-3 py-1.5 text-xs font-bold rounded-lg bg-[#EEF2FF] text-[#1638C9] border border-[#C7D2FE] whitespace-nowrap cursor-pointer';
     }
 
     await loadTrendingNiches(cat);
 }
 
+function applyNicheFilter(filterKey, btn) {
+    activeNicheFilter = filterKey;
+    document.querySelectorAll('.niche-filter-chip').forEach(b => {
+        b.className = 'niche-filter-chip px-3 py-1.5 rounded-full text-xs font-semibold bg-white text-slate-600 border border-slate-200 hover:border-slate-300 whitespace-nowrap cursor-pointer';
+    });
+    if (btn) {
+        btn.className = 'niche-filter-chip px-3 py-1.5 rounded-full text-xs font-bold bg-slate-900 text-white whitespace-nowrap cursor-pointer';
+    }
+    renderFilteredSortedNiches();
+}
+
+function applyNicheSort(sortKey, btn) {
+    activeNicheSort = sortKey;
+    document.querySelectorAll('.niche-sort-btn').forEach(b => {
+        b.className = 'niche-sort-btn text-slate-500 hover:text-slate-900 cursor-pointer';
+    });
+    if (btn) {
+        btn.className = 'niche-sort-btn font-bold text-[#1638C9] cursor-pointer';
+    }
+    renderFilteredSortedNiches();
+}
+
+function renderFilteredSortedNiches() {
+    let list = [...trendingNichesList];
+    if (activeNicheFilter === 'outliers') {
+        list = list.filter(n => (Number(n.outlier_score) || 3.5) >= 4.0);
+    } else if (activeNicheFilter === 'high-cpm') {
+        list = list.filter(n => (Number(n.cpm_max) || 30) >= 30);
+    } else if (activeNicheFilter === 'low-comp') {
+        list = list.filter(n => String(n.competition_level || '').toLowerCase().includes('low'));
+    } else if (activeNicheFilter === 'high-demand') {
+        list = list.filter(n => (Number(n.demand_num) || 95) >= 96);
+    }
+
+    if (activeNicheSort === 'cpm') {
+        list.sort((a, b) => (Number(b.cpm_max) || 0) - (Number(a.cpm_max) || 0));
+    } else if (activeNicheSort === 'outlier') {
+        list.sort((a, b) => (Number(b.outlier_score) || 0) - (Number(a.outlier_score) || 0));
+    } else if (activeNicheSort === 'demand') {
+        list.sort((a, b) => (Number(b.demand_num) || 0) - (Number(a.demand_num) || 0));
+    }
+
+    renderNicheCards(list);
+}
+
 async function loadTrendingNiches(category = 'Finance & Wealth') {
     const grid = document.getElementById('niche-cards-grid');
     if (!grid) return;
-    grid.innerHTML = `<p class="text-xs text-amber-300 p-4 col-span-full text-center"><i class="fa-solid fa-spinner fa-spin"></i> Dynamically searching live YouTube channels & niches in "${escapeHtml(category)}"...</p>`;
+    grid.innerHTML = `<div class="p-8 text-center text-xs font-semibold text-[#1638C9] bg-[#F8FAFC] rounded-xl border border-slate-200"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Fetching live YouTube channels, thumbnails &amp; outlier scores in "${escapeHtml(category)}"...</div>`;
 
     const provider = localStorage.getItem('ai_provider') || 'deepseek';
     let apiKey = localStorage.getItem(`${provider}_api_key`) || localStorage.getItem('deepseek_api_key') || localStorage.getItem('gemini_api_key') || '';
 
     try {
-        console.log("Fetching dynamic niches for:", category);
         const url = `/api/trending-niches?category=${encodeURIComponent(category)}&api_key=${encodeURIComponent(apiKey)}&ai_provider=${encodeURIComponent(provider)}`;
         const res = await fetch(url);
         const rawText = await res.text();
@@ -126,103 +167,170 @@ async function loadTrendingNiches(category = 'Finance & Wealth') {
         try {
             data = JSON.parse(rawText);
         } catch (pErr) {
-            console.error("Failed to parse JSON response:", rawText);
             const errSnippet = rawText ? escapeHtml(rawText.substring(0, 150)) : 'Empty Response';
-            grid.innerHTML = `<p class="text-xs text-red-400 p-4 col-span-full text-center">Server Response Error (${res.status}): ${errSnippet}</p>`;
+            grid.innerHTML = `<p class="text-xs text-red-600 p-4 text-center">Server Response Error (${res.status}): ${errSnippet}</p>`;
             return;
         }
 
         if (data.success && data.niches && data.niches.length > 0) {
             trendingNichesList = data.niches;
-            renderNicheCards(data.niches);
+            renderFilteredSortedNiches();
         } else {
-            grid.innerHTML = '<p class="text-xs text-gray-400 p-4 col-span-full text-center">No niche results returned. Please try selecting another category.</p>';
+            grid.innerHTML = '<p class="text-xs text-slate-500 p-4 text-center">No niche results returned. Please try another category.</p>';
         }
     } catch (err) {
-        console.error("Error loading trending niches:", err);
-        grid.innerHTML = `<p class="text-xs text-red-400 p-4 col-span-full text-center">Failed to load trending niches: ${escapeHtml(err.message)}</p>`;
+        grid.innerHTML = `<p class="text-xs text-red-600 p-4 text-center">Failed to load trending niches: ${escapeHtml(err.message)}</p>`;
     }
+}
+
+function buildOutlierBars(score) {
+    const filled = Math.min(5, Math.max(1, Math.round((Number(score) || 4.0) / 1.6)));
+    return Array.from({ length: 5 }, (_, i) =>
+        `<span class="inline-block w-3 h-1.5 rounded-full ${i < filled ? 'bg-emerald-500' : 'bg-slate-200'}"></span>`
+    ).join('');
 }
 
 function renderNicheCards(niches) {
     try {
         const grid = document.getElementById('niche-cards-grid');
+        const countBadge = document.getElementById('niche-results-count');
+        if (countBadge) countBadge.innerText = `${Array.isArray(niches) ? niches.length : 0} Results`;
         if (!grid) return;
 
         if (!Array.isArray(niches) || niches.length === 0) {
-            grid.innerHTML = '<p class="text-xs text-gray-400 p-4 col-span-full text-center">No niches found.</p>';
+            grid.innerHTML = '<div class="p-8 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">No channels match this filter. Try clicking "All Niches".</div>';
             return;
         }
 
-        grid.innerHTML = niches.map(n => {
+        grid.innerHTML = niches.map((n, idx) => {
             const nicheName = n.niche_name || n.name || 'Trending Niche';
             const catName = n.category || 'General';
             const cpm = n.cpm_estimate || '$20 - $35';
             const desc = n.description || 'High-demand creator niche.';
-            const nicheId = n.id || nicheName.toLowerCase().replace(/[^a-z0-0]/g, '-');
+            const nicheId = n.id || nicheName.toLowerCase().replace(/[^a-z0-9]/g, '-');
             const channels = Array.isArray(n.suggested_channels) ? n.suggested_channels : [];
             const topics = Array.isArray(n.example_topics) ? n.example_topics : [];
 
+            const primaryCh = channels[0] && typeof channels[0] === 'object' ? channels[0] : {};
+            const chName = primaryCh.name || (typeof channels[0] === 'string' ? channels[0] : nicheName);
+            const chUrl = primaryCh.url || `https://www.youtube.com/${chName}`;
+            const chSubs = primaryCh.subscriber_highlight || 'Verified Outlier';
+            const chAvatar = primaryCh.avatar || '';
+            const initials = chName.trim().split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase() || 'YT';
+            const encodedUrl = encodeURIComponent(String(chUrl));
+
+            const avgViews = primaryCh.avg_views_formatted || n.avg_views_formatted || '240K';
+            const estRev = primaryCh.estimated_video_earnings || n.est_revenue_formatted || '$6.8K - $14.2K';
+            const outlierScore = Number(primaryCh.outlier_score || n.outlier_score || 4.8).toFixed(2);
+            const popularVideos = Array.isArray(primaryCh.popular_videos) && primaryCh.popular_videos.length > 0
+                ? primaryCh.popular_videos.slice(0, 4)
+                : topics.slice(0, 4).map((t, tIdx) => ({
+                    title: t,
+                    views: `${185 + tIdx * 70}K views`,
+                    published: `${tIdx + 1} months ago`,
+                    duration: `${9 + tIdx}:${14 + tIdx * 11}`,
+                    url: chUrl,
+                    thumbnail: primaryCh.thumbnail || ''
+                }));
+
             return `
-                <div class="glass-card rounded-xl p-4 border border-gray-800 space-y-3 hover:border-amber-500/40 transition-all flex flex-col justify-between">
-                    <div class="space-y-2.5">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="px-2 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 text-[10px] font-bold">${escapeHtml(catName)}</span>
-                            <span class="text-[10px] font-semibold text-emerald-400">CPM: ${escapeHtml(cpm)}</span>
-                        </div>
-                        <h4 class="text-sm font-bold text-white leading-snug">${escapeHtml(nicheName)}</h4>
-                        <p class="text-xs text-gray-300 leading-relaxed">${escapeHtml(desc)}</p>
-
-                        <!-- Recommended Channels to Clone -->
-                        <div class="space-y-1.5 pt-1 border-t border-gray-800/80">
-                            <span class="text-[10px] font-bold text-amber-400 uppercase tracking-wider block">🎥 Live YouTube Channels to Clone:</span>
-                            <div class="space-y-1.5">
-                                ${channels.map(ch => {
-                                    const chName = typeof ch === 'object' ? (ch.name || 'Creator Channel') : String(ch);
-                                    const chUrl = typeof ch === 'object' ? (ch.url || `https://www.youtube.com/${chName}`) : `https://www.youtube.com/${chName}`;
-                                    const chSubs = typeof ch === 'object' ? (ch.subscriber_highlight || 'Verified Hit') : 'Verified Hit';
-                                    const chWhy = typeof ch === 'object' ? (ch.why_clone || 'High retention model') : 'High retention model';
-                                    const chEarnings = typeof ch === 'object' ? (ch.estimated_video_earnings || '') : '';
-                                    const encodedUrl = encodeURIComponent(String(chUrl));
-
-                                    return `
-                                        <div class="p-2.5 bg-gray-950/90 rounded-lg border border-gray-800 flex items-start justify-between gap-3 text-xs">
-                                            <div class="space-y-1 flex-1 overflow-hidden">
-                                                <div class="flex items-center gap-2 flex-wrap">
-                                                    <span class="font-bold text-gray-100">${escapeHtml(chName)}</span>
-                                                    <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20 font-semibold">${escapeHtml(chSubs)}</span>
-                                                </div>
-                                                <div class="text-[11px] text-gray-300 font-medium leading-tight">
-                                                    <i class="fa-solid fa-circle-play text-purple-400 text-[10px] mr-1"></i>${escapeHtml(chWhy)}
-                                                </div>
-                                                ${chEarnings ? `
-                                                <div class="text-[11px] font-bold text-emerald-400 flex items-center gap-1">
-                                                    <i class="fa-solid fa-sack-dollar text-[10px]"></i> Est. Video Revenue: ${escapeHtml(chEarnings)}
-                                                </div>
-                                                ` : ''}
-                                            </div>
-                                            <button onclick="cloneChannelUrl('${encodedUrl}')" class="px-2.5 py-1.5 bg-purple-600/30 hover:bg-purple-600 text-purple-300 hover:text-white rounded-md text-[10px] font-bold flex-shrink-0 transition-colors">
-                                                🎥 Clone
-                                            </button>
-                                        </div>
-                                    `;
-                                }).join('')}
+                <div class="nexlev-card rounded-2xl p-4 sm:p-5 space-y-4 hover:border-[#1638C9]/40 transition-all">
+                    <!-- Top Channel + AI Badge Row (Nexlev Weird Finance Style) -->
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="relative w-11 h-11 flex-shrink-0">
+                                <div class="w-11 h-11 rounded-full bg-gradient-to-br from-[#1638C9] to-[#0EA5E9] text-white text-xs font-extrabold flex items-center justify-center shadow-sm">${escapeHtml(initials)}</div>
+                                ${chAvatar ? `<img src="${escapeHtml(chAvatar)}" referrerpolicy="no-referrer" alt="${escapeHtml(chName)}" class="absolute inset-0 w-11 h-11 rounded-full object-cover border border-slate-200" onerror="this.remove()">` : ''}
+                            </div>
+                            <div class="min-w-0 space-y-1">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="text-base sm:text-lg font-extrabold text-slate-900 truncate">${escapeHtml(chName)}</span>
+                                    <span class="w-5 h-5 rounded-full bg-emerald-600 text-white text-xs font-extrabold inline-flex items-center justify-center" title="Monetized High-CPM">$</span>
+                                    <span class="picked-ai-badge px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-900 inline-flex items-center gap-1">
+                                        <i class="fa-solid fa-sparkles text-[#1638C9] text-[11px]"></i> Picked by AI
+                                    </span>
+                                    <span class="px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-800 border border-slate-200 text-xs font-semibold">${escapeHtml(catName)}</span>
+                                </div>
+                                <div class="text-[13px] text-slate-700 flex items-center gap-2 flex-wrap font-medium">
+                                    <span class="font-bold text-slate-800">${escapeHtml(nicheName)}</span>
+                                    <span>•</span>
+                                    <span class="text-slate-700">${escapeHtml(chSubs)}</span>
+                                </div>
                             </div>
                         </div>
 
-                        ${topics.length > 0 ? `
-                        <div class="pt-2 border-t border-gray-800/80 space-y-1">
-                            <span class="text-[10px] font-bold text-indigo-400 uppercase tracking-wider block">🔥 High-CTR Viral Topics:</span>
-                            <ul class="space-y-1 text-[11px] text-gray-300">
-                                ${topics.map(t => `<li class="flex items-start gap-1.5"><span class="text-indigo-400 font-bold">•</span><span class="leading-tight">${escapeHtml(t)}</span></li>`).join('')}
-                            </ul>
+                        <div class="flex items-center gap-2 flex-shrink-0">
+                            <button type="button" onclick="cloneChannelUrl('${encodedUrl}')" class="px-4 py-2 nexlev-btn text-[13px] font-bold rounded-xl flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-clone"></i> Clone Channel
+                            </button>
+                            <button type="button" onclick="launchNicheChannel('${escapeHtml(nicheId)}')" class="px-4 py-2 bg-[#EEF2FF] hover:bg-[#E0E7FF] text-[#1638C9] border border-[#C7D2FE] text-[13px] font-bold rounded-xl flex items-center gap-1.5 cursor-pointer transition-colors">
+                                <i class="fa-solid fa-rocket"></i> Launch Niche
+                            </button>
                         </div>
-                        ` : ''}
                     </div>
 
-                    <button onclick="launchNicheChannel('${escapeHtml(nicheId)}')" class="w-full py-2.5 px-3 bg-amber-600/20 hover:bg-amber-600 text-amber-300 hover:text-white font-bold text-xs rounded-lg border border-amber-500/30 transition-all flex items-center justify-center gap-1.5 mt-3">
-                        <i class="fa-solid fa-rocket"></i> Launch Auto Niche Channel
-                    </button>
+                    <p class="text-[13px] sm:text-sm text-slate-700 leading-relaxed font-medium">${escapeHtml(desc)}</p>
+
+                    <!-- 4 Nested Metric Tiles (Exact Nexlev Metric Strip) -->
+                    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-regular fa-eye text-slate-600"></i> Avg. Views Per Video
+                            </div>
+                            <div class="text-lg sm:text-xl font-extrabold text-slate-900 font-mono">${escapeHtml(avgViews)}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-sack-dollar text-emerald-600"></i> Est. Video Revenue
+                            </div>
+                            <div class="text-lg sm:text-xl font-extrabold text-emerald-800 font-mono">${escapeHtml(estRev)}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                            <div class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-chart-line text-[#1638C9]"></i> Advertiser CPM Range
+                            </div>
+                            <div class="text-lg sm:text-xl font-extrabold text-[#1638C9] font-mono">${escapeHtml(cpm)}</div>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                            <div class="flex items-center justify-between gap-1">
+                                <span class="text-xs font-bold text-slate-700 flex items-center gap-1">
+                                    <i class="fa-solid fa-bolt text-emerald-600"></i> Outlier Score
+                                </span>
+                                <span class="inline-flex items-center gap-0.5">${buildOutlierBars(outlierScore)}</span>
+                            </div>
+                            <div class="text-lg sm:text-xl font-extrabold text-slate-900 font-mono">${outlierScore}x</div>
+                        </div>
+                    </div>
+
+                    <!-- Most Popular Videos Horizontal 4-Card Thumbnail Strip -->
+                    ${popularVideos.length > 0 ? `
+                    <div class="space-y-2.5 pt-1">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-[13px] font-extrabold text-slate-900">Most Popular Videos <span class="text-slate-600 font-semibold">(Click any thumbnail to clone)</span></span>
+                            <span class="text-xs text-slate-700 font-bold">Demand ${n.demand_num || 95}/100 • ${escapeHtml(n.competition_level || 'Low')} Comp.</span>
+                        </div>
+                        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+                            ${popularVideos.map((vid, vIdx) => {
+                                const fallbackSvg = window.TubeVisuals ? window.TubeVisuals.buildVideoThumbSvgDataUri(vid.title, idx + vIdx) : '';
+                                const thumbSrc = vid.thumbnail || fallbackSvg;
+                                const cloneTarget = vid.url || vid.title || chUrl;
+                                return `
+                                    <button type="button" onclick="cloneChannelUrl('${encodeURIComponent(String(cloneTarget))}')" class="group text-left space-y-1.5 cursor-pointer">
+                                        <div class="relative w-full aspect-video rounded-xl overflow-hidden border border-slate-200 bg-slate-900 shadow-xs group-hover:border-[#1638C9] transition-all">
+                                            <img src="${escapeHtml(thumbSrc)}" referrerpolicy="no-referrer" alt="${escapeHtml(vid.title)}"
+                                                 class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-200"
+                                                 loading="lazy"
+                                                 onerror="if(!this.dataset.fb){this.dataset.fb='1';this.src='${fallbackSvg.replace(/'/g, '%27')}';}">
+                                            ${vid.duration ? `<span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/85 text-white text-[11px] font-mono font-bold">${escapeHtml(vid.duration)}</span>` : ''}
+                                        </div>
+                                        <div class="text-[13px] font-bold text-slate-900 group-hover:text-[#1638C9] line-clamp-2 leading-snug transition-colors">${escapeHtml(vid.title)}</div>
+                                        <div class="text-xs font-semibold text-slate-700">${escapeHtml(vid.views || '240K views')} • ${escapeHtml(vid.published || 'Recently')}</div>
+                                    </button>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                    ` : ''}
                 </div>
             `;
         }).join('');
@@ -236,7 +344,7 @@ function cloneChannelUrl(encodedUrl) {
     const urlInput = document.getElementById('youtube-url');
     if (urlInput) {
         urlInput.value = url;
-        showToast(`Loading 12-State Clone Blueprint for: ${url.split('/').pop()}...`);
+        showToast(`Loading 12-State Clone Blueprint for: ${url.split('/').pop() || url.substring(0, 32)}...`);
         const analyzeForm = document.getElementById('analyze-form');
         if (analyzeForm) {
             analyzeForm.dispatchEvent(new Event('submit', { cancelable: true, bubbles: true }));
@@ -286,12 +394,12 @@ function setupTabs() {
 
             tabBtns.forEach(b => {
                 b.classList.remove('tab-active');
-                b.classList.add('text-gray-400');
+                b.classList.add('text-slate-600', 'bg-white');
             });
             tabContents.forEach(c => c.classList.add('hidden'));
 
             btn.classList.add('tab-active');
-            btn.classList.remove('text-gray-400');
+            btn.classList.remove('text-slate-600', 'bg-white');
 
             const activeContent = document.getElementById(`tab-${target}`);
             if (activeContent) {
@@ -313,13 +421,10 @@ async function handleFormSubmit(e) {
     const targetFormat = document.querySelector('input[name="format"]:checked')?.value || 'Auto-Detect';
     const targetTone = document.querySelector('input[name="tone"]:checked')?.value || 'Auto-Detect';
 
-    // UI state: Loading
     showLoadingState(true);
     hideResults();
 
     try {
-        console.log("Sending request to /api/analyze...", { youtubeUrl, targetFormat, targetTone });
-
         const response = await fetch('/api/analyze', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -347,9 +452,7 @@ async function handleFormSubmit(e) {
         renderResults(result);
         showResults();
         showToast('12-State Channel Clone Package Generated!');
-
     } catch (err) {
-        console.error("Analysis Error:", err);
         showToast(err.message, 'error');
         showErrorOnScreen(err.message);
     } finally {
@@ -374,12 +477,12 @@ function showErrorOnScreen(msg) {
     const resultsSection = document.getElementById('results-section');
     if (resultsSection) {
         resultsSection.innerHTML = `
-            <div class="glass-card rounded-2xl p-6 border border-red-500/40 bg-red-950/20 text-center space-y-3">
-                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-500/20 text-red-400 text-xl">
+            <div class="nexlev-card rounded-2xl p-6 border-red-200 bg-red-50/70 text-center space-y-3">
+                <div class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-red-100 text-red-600 text-xl">
                     <i class="fa-solid fa-triangle-exclamation"></i>
                 </div>
-                <h3 class="text-base font-bold text-white">Analysis Could Not Complete</h3>
-                <p class="text-xs text-red-300 max-w-lg mx-auto">${escapeHtml(msg)}</p>
+                <h3 class="text-base font-extrabold text-slate-900">Analysis Could Not Complete</h3>
+                <p class="text-xs sm:text-sm text-red-700 font-medium max-w-lg mx-auto">${escapeHtml(msg)}</p>
             </div>
         `;
         resultsSection.classList.remove('hidden');
@@ -427,218 +530,200 @@ function renderResults(res) {
         const resultsSection = document.getElementById('results-section');
         if (!resultsSection) return;
 
-        // Reset Results Section HTML Structure
+        const fallbackSvg = window.TubeVisuals ? window.TubeVisuals.buildVideoThumbSvgDataUri(metadata.title || 'Clone', 0) : '/static/img/icon.png';
+
         resultsSection.innerHTML = `
-            <!-- Video Summary Card -->
-            <div class="glass-card rounded-2xl p-5 border border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-5">
+            <!-- Video Summary Card (Nexlev Light SaaS) -->
+            <div class="nexlev-card rounded-2xl p-5 flex flex-col sm:flex-row items-center justify-between gap-5">
                 <div class="flex flex-col sm:flex-row items-center gap-5 w-full">
-                    <img id="res-thumbnail" src="${metadata.thumbnail || 'https://via.placeholder.com/320x180'}" alt="Thumbnail" class="w-full sm:w-44 h-28 object-cover rounded-xl border border-gray-800 flex-shrink-0">
+                    <img id="res-thumbnail" src="${metadata.thumbnail || fallbackSvg}" referrerpolicy="no-referrer" onerror="this.src='/static/img/icon.png'" alt="Thumbnail" class="w-full sm:w-44 h-28 object-cover rounded-xl border border-slate-200 flex-shrink-0 shadow-xs">
                     <div class="space-y-1.5 w-full text-center sm:text-left">
-                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-400 border border-purple-500/20 text-[11px] font-semibold">
-                            <i class="fa-solid fa-circle-check"></i> 12-State Channel Clone Complete
+                        <div class="picked-ai-badge inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-bold text-slate-900">
+                            <i class="fa-solid fa-circle-check text-emerald-600"></i> 12-State Channel Clone Complete
                         </div>
-                        <h3 id="res-original-title" class="text-base sm:text-lg font-bold text-white line-clamp-1">${escapeHtml(metadata.title || 'Channel / Video')}</h3>
-                        <p class="text-xs text-gray-400 flex flex-wrap items-center justify-center sm:justify-start gap-2">
-                            <span><i class="fa-solid fa-user text-gray-500"></i> <span id="res-author">${escapeHtml(metadata.author || 'Unknown Channel')}</span></span>
+                        <h3 id="res-original-title" class="text-lg sm:text-xl font-extrabold text-slate-900 line-clamp-1">${escapeHtml(metadata.title || 'Channel / Video')}</h3>
+                        <p class="text-[13px] text-slate-700 font-medium flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                            <span><i class="fa-solid fa-user text-slate-600"></i> <span id="res-author" class="font-bold text-slate-900">${escapeHtml(metadata.author || 'Unknown Channel')}</span></span>
                             <span>•</span>
-                            <span><i class="fa-solid fa-file-lines text-gray-500"></i> <span id="res-word-count">${res.transcript_status?.word_count ? res.transcript_status.word_count + ' words analyzed' : 'Full 12-State Channel Brief'}</span></span>
+                            <span><i class="fa-solid fa-file-lines text-slate-600"></i> <span id="res-word-count">${res.transcript_status?.word_count ? res.transcript_status.word_count + ' words analyzed' : 'Full 12-State Channel Brief'}</span></span>
                             <span>•</span>
-                            <span class="text-emerald-400 font-bold px-2 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 inline-flex items-center gap-1 text-[11px]">
-                                <i class="fa-solid fa-sack-dollar text-emerald-400"></i> Est. Video Revenue: ${escapeHtml(metadata.estimated_earnings?.earnings_formatted || '$12.5K - $32.0K')}
+                            <span class="text-emerald-800 font-bold px-3 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 inline-flex items-center gap-1 text-xs">
+                                <i class="fa-solid fa-sack-dollar text-emerald-600"></i> Est. Video Revenue: ${escapeHtml(metadata.estimated_earnings?.earnings_formatted || '$12.5K - $32.0K')}
                             </span>
                         </p>
                     </div>
                 </div>
 
-                <!-- STATE 12: Export Word Document Button -->
-                <button id="export-docx-btn" onclick="exportWordDoc()" class="w-full sm:w-auto px-4 py-3 bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs rounded-xl flex items-center justify-center gap-2 flex-shrink-0 transition-all shadow-lg shadow-blue-600/20">
+                <button id="export-docx-btn" onclick="exportWordDoc()" class="w-full sm:w-auto px-4 py-3 nexlev-btn font-bold text-[13px] rounded-xl flex items-center justify-center gap-2 flex-shrink-0 cursor-pointer">
                     <i class="fa-solid fa-file-word text-sm"></i> Export Word (.docx)
                 </button>
             </div>
 
-            <!-- Tab Navigation Bar -->
-            <div class="flex items-center gap-2 border-b border-gray-800 pb-1 overflow-x-auto">
-                <button data-tab="branding" class="tab-btn tab-active px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap">
-                    <i class="fa-solid fa-palette text-amber-400"></i> Branding Brief (State 2)
+            <!-- Pill Tab Navigation Bar -->
+            <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                <button data-tab="branding" class="tab-btn tab-active px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-palette text-[#1638C9]"></i> Branding Studio
                 </button>
-                <button data-tab="script" class="tab-btn text-gray-400 px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:text-gray-200">
-                    <i class="fa-solid fa-scroll text-purple-400"></i> Script & Hook (State 5 & 6)
+                <button data-tab="script" class="tab-btn bg-white text-slate-700 px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap hover:text-slate-900 cursor-pointer">
+                    <i class="fa-solid fa-scroll text-sky-600"></i> Script &amp; Retention DNA
                 </button>
-                <button data-tab="visuals" class="tab-btn text-gray-400 px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:text-gray-200">
-                    <i class="fa-solid fa-clackboard text-cyan-400"></i> Beat Prompts (State 8 & 9)
+                <button data-tab="visuals" class="tab-btn bg-white text-slate-700 px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap hover:text-slate-900 cursor-pointer">
+                    <i class="fa-solid fa-clapperboard text-emerald-700"></i> Visual Storyboard
                 </button>
-                <button data-tab="titles" class="tab-btn text-gray-400 px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:text-gray-200">
-                    <i class="fa-solid fa-heading text-indigo-400"></i> Topic Ideas (State 4)
+                <button data-tab="titles" class="tab-btn bg-white text-slate-700 px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap hover:text-slate-900 cursor-pointer">
+                    <i class="fa-solid fa-image text-amber-600"></i> Thumbnails &amp; Topics
                 </button>
-                <button data-tab="seo" class="tab-btn text-gray-400 px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:text-gray-200">
-                    <i class="fa-solid fa-magnifying-glass-chart text-emerald-400"></i> SEO & Description
+                <button data-tab="seo" class="tab-btn bg-white text-slate-700 px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap hover:text-slate-900 cursor-pointer">
+                    <i class="fa-solid fa-magnifying-glass-chart text-indigo-700"></i> SEO Watch Preview
                 </button>
-                <button data-tab="monetization" class="tab-btn text-gray-400 px-4 py-2.5 text-xs sm:text-sm font-semibold flex items-center gap-2 whitespace-nowrap hover:text-gray-200">
-                    <i class="fa-solid fa-sack-dollar text-amber-400"></i> Monetization Tips
+                <button data-tab="monetization" class="tab-btn bg-white text-slate-700 px-4 py-2.5 rounded-xl border border-slate-200 text-[13px] sm:text-sm font-bold flex items-center gap-2 whitespace-nowrap hover:text-slate-900 cursor-pointer">
+                    <i class="fa-solid fa-sack-dollar text-emerald-700"></i> RPM &amp; Revenue
                 </button>
             </div>
 
-            <!-- TAB 0: BRANDING BRIEF (State 2) -->
+            <!-- TAB 0: BRANDING BRIEF -->
             <div id="tab-branding" class="tab-content space-y-6">
-                <div class="glass-card rounded-xl p-5 border border-amber-500/30 space-y-4">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                <div id="brand-studio-mockup"></div>
+
+                <div class="nexlev-card rounded-2xl p-5 space-y-4">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#1638C9] flex items-center gap-1.5">
                         <i class="fa-solid fa-id-card"></i> Suggested Clone Channel Names
                     </h4>
-                    <div id="res-branding-names" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+                    <div id="res-branding-names" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
 
-                    <div class="space-y-1.5 pt-2">
-                        <h5 class="text-xs font-bold uppercase tracking-wider text-gray-300">Channel Description Variants</h5>
-                        <div id="res-branding-desc" class="space-y-2 text-xs text-gray-300"></div>
+                    <div class="space-y-2 pt-2">
+                        <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Channel Description Variants</h5>
+                        <div id="res-branding-desc" class="space-y-2.5 text-[13px] sm:text-sm text-slate-800"></div>
                     </div>
 
-                    <div class="space-y-2 pt-2 border-t border-gray-800">
+                    <div class="space-y-2.5 pt-2 border-t border-slate-200">
                         <div class="space-y-1">
-                            <span class="text-xs font-semibold text-purple-400">Logo Prompt (Midjourney / AI Generator)</span>
-                            <p id="res-logo-prompt" class="p-3 bg-gray-950/90 rounded-xl border border-gray-800 text-xs font-mono text-purple-300">Logo prompt...</p>
+                            <span class="text-xs font-bold text-[#1638C9]">Logo Prompt (Midjourney / AI Generator)</span>
+                            <p id="res-logo-prompt" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-[13px] font-mono text-slate-800">Logo prompt...</p>
                         </div>
                         <div class="space-y-1 pt-2">
-                            <span class="text-xs font-semibold text-indigo-400">Banner Prompt (Midjourney / AI Generator)</span>
-                            <p id="res-banner-prompt" class="p-3 bg-gray-950/90 rounded-xl border border-gray-800 text-xs font-mono text-indigo-300">Banner prompt...</p>
+                            <span class="text-xs font-bold text-slate-800">Banner Prompt (Midjourney / AI Generator)</span>
+                            <p id="res-banner-prompt" class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 text-[13px] font-mono text-slate-800">Banner prompt...</p>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB 1: SCRIPT & HOOK (State 5 & 6) -->
+            <!-- TAB 1: SCRIPT & HOOK -->
             <div id="tab-script" class="tab-content hidden space-y-6">
-                <div class="p-4 bg-purple-950/20 border border-purple-500/30 rounded-xl space-y-1">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-purple-300 flex items-center gap-1.5">
-                        <i class="fa-solid fa-dna"></i> Style DNA & Hook Strategy
+                <div class="nexlev-soft-panel rounded-2xl p-5 space-y-3">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#1638C9] flex items-center gap-1.5">
+                        <i class="fa-solid fa-dna"></i> Style DNA &amp; Hook Strategy
                     </h4>
-                    <p id="res-hook-strategy" class="text-xs sm:text-sm text-gray-300">Analysis of the original hook mechanics...</p>
+                    <p id="res-hook-strategy" class="text-sm text-slate-800 font-medium">Analysis of the original hook mechanics...</p>
+                    <div id="res-style-dna-visuals"></div>
                 </div>
 
-                <div class="glass-card rounded-xl p-5 border border-indigo-500/30 space-y-2">
+                <div class="nexlev-card rounded-2xl p-5 space-y-2">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-fire"></i> New 3-Second Retention Hook
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-[#1638C9] flex items-center gap-1.5">
+                            <i class="fa-solid fa-fire text-amber-500"></i> New 3-Second Retention Hook
                         </span>
-                        <button onclick="copyToClipboard(document.getElementById('res-3sec-hook').innerText)" class="px-2.5 py-1 text-xs bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white rounded-lg transition-colors">
+                        <button onclick="copyToClipboard(document.getElementById('res-3sec-hook').innerText)" class="px-3 py-1.5 text-xs bg-[#EEF2FF] hover:bg-[#1638C9] text-[#1638C9] hover:text-white font-bold rounded-lg transition-colors cursor-pointer">
                             <i class="fa-regular fa-copy"></i> Copy Hook
                         </button>
                     </div>
-                    <p id="res-3sec-hook" class="text-sm sm:text-base font-semibold text-white bg-gray-950/80 p-3.5 rounded-lg border border-gray-800">
+                    <p id="res-3sec-hook" class="text-sm sm:text-base font-bold text-slate-900 bg-slate-50 p-4 rounded-xl border border-slate-200">
                         Opening line...
                     </p>
                 </div>
 
-                <div class="glass-card rounded-xl p-5 border border-gray-800 space-y-3">
+                <div class="nexlev-card rounded-2xl p-5 space-y-3">
                     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                        <span class="text-xs font-bold uppercase tracking-wider text-gray-300 flex items-center gap-1.5">
-                            <i class="fa-solid fa-align-left text-purple-400"></i> Full AI Cloned Script
+                        <span class="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                            <i class="fa-solid fa-align-left text-[#1638C9]"></i> Full AI Cloned Script Studio
                         </span>
                         <div class="flex items-center gap-2">
-                            <button onclick="copyFullScript()" class="px-3 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 font-semibold rounded-lg transition-colors flex items-center gap-1.5">
+                            <button onclick="copyFullScript()" class="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold rounded-lg transition-colors flex items-center gap-1.5 cursor-pointer">
                                 <i class="fa-regular fa-copy"></i> Copy Script
                             </button>
-                            <button onclick="openPartnerTool('elevenlabs')" class="px-3 py-1.5 text-xs bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-500 hover:to-indigo-500 text-white font-bold rounded-lg shadow-md transition-all flex items-center gap-1.5">
+                            <button onclick="openPartnerTool('elevenlabs')" class="px-3 py-1.5 text-xs nexlev-btn font-bold rounded-lg flex items-center gap-1.5 cursor-pointer">
                                 🎙️ Generate AI Voiceover (ElevenLabs)
                             </button>
                         </div>
                     </div>
-                    <div class="bg-gray-950/90 p-4 sm:p-5 rounded-xl border border-gray-800 overflow-x-auto">
-                        <pre id="res-full-script" class="text-xs sm:text-sm text-gray-200 whitespace-pre-wrap font-mono leading-relaxed">Script content...</pre>
-                    </div>
+                    <div id="res-script-visual-container" class="space-y-3"></div>
                 </div>
 
-                <div class="glass-card rounded-xl p-4 border border-gray-800 space-y-1">
-                    <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Call To Action (Outro)</span>
-                    <p id="res-cta" class="text-xs sm:text-sm text-gray-300 font-medium">Outro line...</p>
+                <div class="nexlev-card rounded-2xl p-4 space-y-1">
+                    <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Call To Action (Outro)</span>
+                    <p id="res-cta" class="text-sm text-slate-800 font-medium">Outro line...</p>
                 </div>
             </div>
 
-            <!-- TAB: VISUALS & BEAT PROMPTS (State 8 & 9) -->
+            <!-- TAB 2: VISUAL STORYBOARD -->
             <div id="tab-visuals" class="tab-content hidden space-y-4">
-                <div class="glass-card rounded-xl p-5 border border-gray-800 space-y-4">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-clackboard"></i> Beat-by-Beat Image & Video Motion Prompts (3-5s beats)
+                <div class="nexlev-card rounded-2xl p-5 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#1638C9] flex items-center gap-1.5">
+                            <i class="fa-solid fa-clapperboard"></i> Visual Storyboard &amp; Motion Prompts (3-5s beats)
                         </h4>
-                        <span class="text-[11px] text-gray-400">Standalone Midjourney / Runway Prompts</span>
+                        <span class="text-xs text-slate-700 font-bold">Framing, Lighting &amp; Camera Motion</span>
                     </div>
-
                     <div id="res-visuals-container" class="space-y-3"></div>
                 </div>
             </div>
 
-            <!-- TAB: TOPIC IDEAS (State 4) -->
+            <!-- TAB 3: TOPIC IDEAS & THUMBNAIL STUDIO -->
             <div id="tab-titles" class="tab-content hidden space-y-6">
-                <div class="glass-card rounded-xl p-5 border border-gray-800 space-y-3">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-arrow-trend-up"></i> 5 Viral Topic & Video Ideas
+                <div class="nexlev-card rounded-2xl p-5 space-y-4">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-[#1638C9] flex items-center gap-1.5">
+                        <i class="fa-solid fa-image"></i> Interactive YouTube Thumbnail Studio
                     </h4>
-                    <div id="res-titles-container" class="space-y-2"></div>
+                    <div id="thumbnail-studio-container"></div>
                 </div>
 
-                <div class="glass-card rounded-xl p-5 border border-gray-800 space-y-4">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-purple-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-image"></i> AI Thumbnail Concept
+                <div class="nexlev-card rounded-2xl p-5 space-y-3">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-arrow-trend-up text-[#1638C9]"></i> 5 Viral Topic &amp; Video Ideas
                     </h4>
-
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-                        <div class="p-3.5 bg-gray-950/80 rounded-xl border border-gray-800 space-y-1">
-                            <span class="text-gray-400 font-semibold uppercase text-[10px]">Visual Layout</span>
-                            <p id="res-thumb-desc" class="text-gray-200 font-medium">Layout description...</p>
-                        </div>
-                        <div class="p-3.5 bg-gray-950/80 rounded-xl border border-gray-800 space-y-1">
-                            <span class="text-gray-400 font-semibold uppercase text-[10px]">Bold Text Overlay</span>
-                            <p id="res-thumb-text" class="text-amber-400 font-bold text-sm">Text on thumbnail</p>
-                        </div>
-                    </div>
-
-                    <div class="space-y-1.5">
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-semibold text-gray-400">Midjourney / DALL-E Image Prompt</span>
-                            <button onclick="copyToClipboard(document.getElementById('res-thumb-prompt').innerText)" class="px-2.5 py-1 text-xs bg-gray-800 hover:bg-purple-600 text-gray-300 hover:text-white rounded-md transition-colors">
-                                <i class="fa-regular fa-copy"></i> Copy Prompt
-                            </button>
-                        </div>
-                        <p id="res-thumb-prompt" class="p-3 bg-gray-950/90 rounded-xl border border-gray-800 text-xs font-mono text-purple-300">Prompt text...</p>
-                    </div>
+                    <div id="res-titles-container" class="space-y-2.5"></div>
                 </div>
             </div>
 
-            <!-- TAB: SEO PACKAGE -->
+            <!-- TAB 4: SEO WATCH PAGE PREVIEW -->
             <div id="tab-seo" class="tab-content hidden space-y-6">
-                <div class="glass-card rounded-xl p-5 border border-gray-800 space-y-2">
-                    <div class="flex items-center justify-between">
-                        <h4 class="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                            <i class="fa-solid fa-file-text"></i> Monetization SEO Description
+                <div id="res-seo-preview"></div>
+                <div class="nexlev-card rounded-2xl p-5 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <h4 class="text-xs font-extrabold uppercase tracking-wider text-emerald-800 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-lines"></i> Monetization SEO Description
                         </h4>
                         <div class="flex items-center gap-2">
-                            <button onclick="copyToClipboard(document.getElementById('res-seo-desc').innerText)" class="px-2.5 py-1 text-xs bg-gray-800 hover:bg-emerald-600 text-gray-300 hover:text-white rounded-md transition-colors">
+                            <button onclick="copyToClipboard(document.getElementById('res-seo-desc').innerText)" class="px-3 py-1.5 text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold rounded-lg transition-colors cursor-pointer">
                                 <i class="fa-regular fa-copy"></i> Copy
                             </button>
-                            <button onclick="openPartnerTool('vidiq')" class="px-2.5 py-1 text-xs bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white rounded-md transition-colors font-semibold">
+                            <button onclick="openPartnerTool('vidiq')" class="px-3 py-1.5 text-xs bg-emerald-50 hover:bg-emerald-600 text-emerald-800 hover:text-white border border-emerald-300 rounded-lg transition-colors font-bold cursor-pointer">
                                 📈 Boost Rank with VidIQ
                             </button>
                         </div>
                     </div>
-                    <pre id="res-seo-desc" class="p-3.5 bg-gray-950/90 rounded-xl border border-gray-800 text-xs text-gray-300 whitespace-pre-wrap font-sans">Description...</pre>
+                    <pre id="res-seo-desc" class="p-4 bg-slate-50 rounded-xl border border-slate-200 text-[13px] sm:text-sm text-slate-800 whitespace-pre-wrap font-sans leading-relaxed">Description...</pre>
                 </div>
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                    <div class="glass-card rounded-xl p-4 border border-gray-800 space-y-2">
-                        <h5 class="text-xs font-bold uppercase tracking-wider text-purple-400">Search Tags</h5>
+                    <div class="nexlev-card rounded-2xl p-4 space-y-2">
+                        <h5 class="text-xs font-extrabold uppercase tracking-wider text-[#1638C9]">Search Tags</h5>
                         <div id="res-seo-tags" class="flex flex-wrap gap-1.5"></div>
                     </div>
-                    <div class="glass-card rounded-xl p-4 border border-gray-800 space-y-2">
-                        <h5 class="text-xs font-bold uppercase tracking-wider text-indigo-400">Trending Hashtags</h5>
+                    <div class="nexlev-card rounded-2xl p-4 space-y-2">
+                        <h5 class="text-xs font-extrabold uppercase tracking-wider text-slate-800">Trending Hashtags</h5>
                         <div id="res-seo-hashtags" class="flex flex-wrap gap-1.5"></div>
                     </div>
                 </div>
             </div>
 
-            <!-- TAB: MONETIZATION TIPS -->
-            <div id="tab-monetization" class="tab-content hidden space-y-4">
-                <div class="glass-card rounded-xl p-5 border border-gray-800 space-y-3">
-                    <h4 class="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
-                        <i class="fa-solid fa-chart-line"></i> Algorithmic Retention & Channel Growth Strategy
+            <!-- TAB 5: MONETIZATION TIPS -->
+            <div id="tab-monetization" class="tab-content hidden space-y-6">
+                <div id="res-revenue-simulator"></div>
+                <div class="nexlev-card rounded-2xl p-5 space-y-3">
+                    <h4 class="text-xs font-extrabold uppercase tracking-wider text-slate-800 flex items-center gap-1.5">
+                        <i class="fa-solid fa-chart-line text-emerald-600"></i> Algorithmic Retention &amp; Channel Growth Strategy
                     </h4>
                     <ul id="res-monetization-tips" class="space-y-2.5"></ul>
                 </div>
@@ -647,15 +732,14 @@ function renderResults(res) {
 
         setupTabs();
 
-        // 0. BRANDING BRIEF (STATE 2)
         const brief = data.stage2_branding_brief || {};
         const namesContainer = document.getElementById('res-branding-names');
         if (namesContainer) {
             namesContainer.innerHTML = (brief.suggested_channel_names || []).map(n => {
                 const encoded = encodeURIComponent(String(n));
-                return `<div class="p-2.5 bg-gray-900 border border-gray-800 rounded-lg text-xs font-semibold text-amber-300 flex items-center justify-between">
+                return `<div class="p-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-slate-800 flex items-center justify-between">
                     <span>${escapeHtml(n)}</span>
-                    <button onclick="copyEncoded('${encoded}')" class="text-gray-400 hover:text-white"><i class="fa-regular fa-copy"></i></button>
+                    <button onclick="copyEncoded('${encoded}')" class="text-slate-400 hover:text-[#1638C9] cursor-pointer"><i class="fa-regular fa-copy"></i></button>
                  </div>`;
             }).join('');
         }
@@ -663,9 +747,9 @@ function renderResults(res) {
         const descContainer = document.getElementById('res-branding-desc');
         if (descContainer) {
             descContainer.innerHTML = (brief.channel_description_variants || []).map((d, i) =>
-                `<div class="p-3 bg-gray-900 border border-gray-800 rounded-lg">
-                    <span class="text-amber-400 font-bold block mb-1">Variant #${i+1}</span>
-                    <p class="italic text-gray-300">"${escapeHtml(d)}"</p>
+                `<div class="p-3 bg-slate-50 border border-slate-200 rounded-xl">
+                    <span class="text-[#1638C9] font-bold block mb-1">Variant #${i+1}</span>
+                    <p class="italic text-slate-700">"${escapeHtml(d)}"</p>
                  </div>`
             ).join('');
         }
@@ -676,70 +760,25 @@ function renderResults(res) {
         const bannerEl = document.getElementById('res-banner-prompt');
         if (bannerEl) bannerEl.innerText = brief.banner_generation_prompt || 'N/A';
 
-        // 1. STYLE DNA & HOOK STRATEGY (STATE 5)
         const styleDna = data.stage5_style_dna || data.original_analysis || {};
         const hookStratText = styleDna.hook_style || styleDna.hook_strategy || styleDna.hook || 'Analyzed channel hook pacing, sentence rhythm, and curiosity triggers.';
         const hookStratEl = document.getElementById('res-hook-strategy');
         if (hookStratEl) hookStratEl.innerText = hookStratText;
 
-        // 2. SCRIPT (STATE 6)
         const scriptObj = data.stage6_script || data.cloned_content || {};
         const hookLine = scriptObj.hook || 'Opening retention hook.';
-        const fullScriptText = scriptObj.full_script || scriptObj.script || 'Full script narration.';
         const ctaLine = scriptObj.outro || scriptObj.call_to_action || 'Subscribe call to action.';
 
         const hookEl = document.getElementById('res-3sec-hook');
         if (hookEl) hookEl.innerText = hookLine;
 
-        const scriptEl = document.getElementById('res-full-script');
-        if (scriptEl) scriptEl.innerText = fullScriptText;
-
         const ctaEl = document.getElementById('res-cta');
         if (ctaEl) ctaEl.innerText = ctaLine;
 
-        // 3. BEAT PROMPTS & VISUALS (STATE 8 & 9)
-        const visuals = data.stage7_8_9_beat_prompts || data.scene_visuals || [];
-        const visualsContainer = document.getElementById('res-visuals-container');
-        if (visualsContainer) {
-            visualsContainer.innerHTML = '';
-            if (visuals.length === 0) {
-                visualsContainer.innerHTML = '<p class="text-xs text-gray-400 p-4">No beat breakdown available.</p>';
-            } else {
-                visuals.forEach((sc, idx) => {
-                    const div = document.createElement('div');
-                    div.className = 'p-4 bg-gray-950/80 rounded-xl border border-gray-800 space-y-2';
-                    const segText = sc.script_segment || sc.section_name || `Beat #${sc.beat_num || idx+1}`;
-                    const imgPrompt = sc.image_prompt || sc.ai_image_prompt || 'Visual prompt';
-                    const vidPrompt = sc.video_motion_prompt || 'Motion prompt';
-                    const camera = sc.camera_angle || 'Wide';
-                    const lighting = sc.lighting || 'Cinematic';
-                    const mood = sc.mood || 'Engaging';
-                    const encodedImg = encodeURIComponent(String(imgPrompt));
-
-                    div.innerHTML = `
-                        <div class="flex items-center justify-between">
-                            <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider"><i class="fa-solid fa-video"></i> Beat #${sc.beat_num || idx+1} | ${escapeHtml(segText)}</span>
-                        </div>
-                        <p class="text-xs text-gray-200 font-medium">Image Prompt: ${escapeHtml(imgPrompt)}</p>
-                        <p class="text-xs text-indigo-300 font-medium">Video Motion: ${escapeHtml(vidPrompt)}</p>
-                        <div class="flex flex-wrap items-center gap-2 text-[11px] text-gray-400 pt-1">
-                            <span>Camera: ${escapeHtml(camera)}</span> •
-                            <span>Lighting: ${escapeHtml(lighting)}</span> •
-                            <span>Mood: ${escapeHtml(mood)}</span>
-                        </div>
-                        <div class="pt-1.5 text-[11px] text-purple-300 font-mono bg-gray-900/60 p-2 rounded border border-gray-800 flex items-center justify-between gap-2">
-                            <span class="truncate">Midjourney: "${escapeHtml(imgPrompt)}"</span>
-                            <button onclick="copyEncoded('${encodedImg}')" class="px-2 py-0.5 bg-gray-800 hover:bg-purple-600 text-gray-300 hover:text-white rounded text-[10px]">
-                                <i class="fa-regular fa-copy"></i> Copy
-                            </button>
-                        </div>
-                    `;
-                    visualsContainer.appendChild(div);
-                });
-            }
+        if (window.TubeVisuals) {
+            window.TubeVisuals.renderAll(res);
         }
 
-        // 4. TOPIC & TITLE IDEAS (STATE 4)
         const titles = data.stage4_topic_and_ideas || data.titles || [];
         const titlesContainer = document.getElementById('res-titles-container');
         if (titlesContainer) {
@@ -747,18 +786,18 @@ function renderResults(res) {
             titles.forEach((title, idx) => {
                 const encodedTitle = encodeURIComponent(String(title));
                 const item = document.createElement('div');
-                item.className = 'p-3.5 bg-gray-900/60 rounded-xl border border-gray-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-purple-500/40 transition-all';
+                item.className = 'p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-[#1638C9]/40 transition-all';
                 item.innerHTML = `
                     <div class="flex items-center gap-3 overflow-hidden flex-1">
-                        <span class="w-7 h-7 rounded-full bg-purple-500/20 text-purple-400 flex items-center justify-center text-xs font-bold flex-shrink-0">${idx + 1}</span>
-                        <span class="text-sm font-medium text-gray-200">${escapeHtml(title)}</span>
+                        <span class="w-7 h-7 rounded-full bg-[#EEF2FF] text-[#1638C9] flex items-center justify-center text-xs font-bold flex-shrink-0">${idx + 1}</span>
+                        <span class="text-sm font-bold text-slate-800">${escapeHtml(title)}</span>
                     </div>
                     <div class="flex items-center gap-2 flex-shrink-0 w-full sm:w-auto justify-end">
-                        <button onclick="copyEncoded('${encodedTitle}')" class="px-2.5 py-1.5 text-xs bg-gray-800 hover:bg-gray-700 text-gray-300 rounded-lg transition-colors">
+                        <button onclick="copyEncoded('${encodedTitle}')" class="px-2.5 py-1.5 text-xs bg-white border border-slate-200 hover:bg-slate-100 text-slate-700 font-semibold rounded-lg transition-colors cursor-pointer">
                             <i class="fa-regular fa-copy"></i> Copy
                         </button>
-                        <button onclick="generateScriptForTopic('${encodedTitle}')" class="px-3 py-1.5 text-xs bg-purple-600 hover:bg-purple-500 text-white font-semibold rounded-lg shadow-md transition-all flex items-center gap-1.5">
-                            <i class="fa-solid fa-bolt text-amber-300"></i> Generate Script & Prompts
+                        <button onclick="generateScriptForTopic('${encodedTitle}')" class="px-3 py-1.5 text-xs nexlev-btn font-bold rounded-lg flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-bolt"></i> Generate Script &amp; Prompts
                         </button>
                     </div>
                 `;
@@ -766,44 +805,28 @@ function renderResults(res) {
             });
         }
 
-        // 5. THUMBNAILS (STATE 10 & 11)
-        const thumbs = data.stage10_11_thumbnails || (data.thumbnail_concept ? [data.thumbnail_concept] : []);
-        if (thumbs.length > 0) {
-            const thumb = thumbs[0];
-            const tDesc = document.getElementById('res-thumb-desc');
-            if (tDesc) tDesc.innerText = thumb.visual_concept || thumb.visual_description || 'N/A';
-
-            const tText = document.getElementById('res-thumb-text');
-            if (tText) tText.innerText = thumb.text_overlay || 'N/A';
-
-            const tPrompt = document.getElementById('res-thumb-prompt');
-            if (tPrompt) tPrompt.innerText = thumb.midjourney_prompt || thumb.ai_image_prompt || 'N/A';
-        }
-
-        // 6. SEO PACKAGE
         const seo = data.seo_package || {};
         const seoDescEl = document.getElementById('res-seo-desc');
         if (seoDescEl) seoDescEl.innerText = seo.description || 'N/A';
 
         const tagsContainer = document.getElementById('res-seo-tags');
         if (tagsContainer) {
-            tagsContainer.innerHTML = (seo.tags || []).map(t => `<span class="px-2.5 py-1 bg-purple-500/10 text-purple-300 border border-purple-500/20 rounded-md text-xs">#${escapeHtml(t)}</span>`).join(' ');
+            tagsContainer.innerHTML = (seo.tags || []).map(t => `<span class="px-2.5 py-1 bg-[#EEF2FF] text-[#1638C9] border border-[#C7D2FE] rounded-full text-xs font-semibold">#${escapeHtml(t)}</span>`).join(' ');
         }
 
         const hashtagsContainer = document.getElementById('res-seo-hashtags');
         if (hashtagsContainer) {
-            hashtagsContainer.innerHTML = (seo.hashtags || []).map(h => `<span class="px-2.5 py-1 bg-indigo-500/10 text-indigo-300 border border-indigo-500/20 rounded-md text-xs">${escapeHtml(h)}</span>`).join(' ');
+            hashtagsContainer.innerHTML = (seo.hashtags || []).map(h => `<span class="px-2.5 py-1 bg-slate-100 text-slate-700 border border-slate-200 rounded-full text-xs font-semibold">${escapeHtml(h)}</span>`).join(' ');
         }
 
-        // 7. MONETIZATION TIPS
         const tips = data.monetization_growth_tips || [];
         const tipsContainer = document.getElementById('res-monetization-tips');
         if (tipsContainer) {
             tipsContainer.innerHTML = '';
             tips.forEach(tip => {
                 const li = document.createElement('li');
-                li.className = 'flex items-start gap-3 text-sm text-gray-300 bg-gray-900/40 p-3 rounded-xl border border-gray-800/80';
-                li.innerHTML = `<i class="fa-solid fa-chart-line text-emerald-400 mt-0.5"></i> <span>${escapeHtml(tip)}</span>`;
+                li.className = 'flex items-start gap-3 text-sm text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200 font-medium';
+                li.innerHTML = `<i class="fa-solid fa-chart-line text-emerald-600 mt-0.5"></i> <span>${escapeHtml(tip)}</span>`;
                 tipsContainer.appendChild(li);
             });
         }
@@ -864,15 +887,16 @@ function copyEncoded(encodedStr) {
 function copyToClipboard(text) {
     navigator.clipboard.writeText(text).then(() => {
         showToast('Copied to clipboard!');
-    }).catch(err => {
+    }).catch(() => {
         showToast('Failed to copy text', 'error');
     });
 }
 
 function copyFullScript() {
-    const hook = document.getElementById('res-3sec-hook').innerText;
-    const body = document.getElementById('res-full-script').innerText;
-    const cta = document.getElementById('res-cta').innerText;
+    const hook = document.getElementById('res-3sec-hook')?.innerText || '';
+    const scriptObj = globalLastResult?.data?.stage6_script || globalLastResult?.data?.cloned_content || {};
+    const body = scriptObj.full_script || scriptObj.script || '';
+    const cta = document.getElementById('res-cta')?.innerText || '';
 
     const fullText = `--- VIRAL 3-SECOND HOOK ---\n${hook}\n\n--- MAIN SCRIPT ---\n${body}\n\n--- CALL TO ACTION ---\n${cta}`;
     copyToClipboard(fullText);
@@ -887,11 +911,11 @@ function showToast(message, type = 'success') {
 
     toastMsg.innerText = message;
     if (type === 'error') {
-        toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-red-900/90 text-white rounded-xl border border-red-700 shadow-2xl backdrop-blur-md transition-all duration-300';
-        toastIcon.className = 'fa-solid fa-triangle-exclamation text-red-400';
+        toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-red-600 text-white rounded-xl border border-red-500 shadow-2xl transition-all duration-300 text-xs font-bold';
+        toastIcon.className = 'fa-solid fa-triangle-exclamation text-white';
     } else {
-        toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-gray-900/90 text-white rounded-xl border border-purple-500/40 shadow-2xl backdrop-blur-md transition-all duration-300';
-        toastIcon.className = 'fa-solid fa-circle-check text-purple-400';
+        toast.className = 'fixed bottom-5 right-5 z-50 flex items-center gap-3 px-4 py-3 bg-slate-900 text-white rounded-xl border border-slate-700 shadow-2xl transition-all duration-300 text-xs font-bold';
+        toastIcon.className = 'fa-solid fa-circle-check text-[#84CC16]';
     }
 
     toast.classList.remove('hidden', 'translate-y-10', 'opacity-0');

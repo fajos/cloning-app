@@ -1,23 +1,24 @@
 <!DOCTYPE html>
-<html lang="en" class="dark">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>TubeClone AI - Automated YouTube Channel Cloning & Niche OS</title>
+    <title>TubeClone AI — AI-Powered YouTube Niche Finder & Channel Studio</title>
 
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
-            darkMode: 'class',
             theme: {
                 extend: {
                     colors: {
-                        brand: {
-                            50: '#f5f3ff',
-                            500: '#8b5cf6',
-                            600: '#7c3aed',
-                            700: '#6d28d9',
+                        nexlev: {
+                            blue: '#1638C9',
+                            blueDark: '#102A9C',
+                            lavender: '#EEF2FF',
+                            soft: '#F5F7FF',
+                            cyan: '#06B6D4',
+                            lime: '#84CC16',
                         }
                     }
                 }
@@ -25,377 +26,445 @@
         }
     </script>
 
-    <!-- FontAwesome Icons -->
+    <!-- FontAwesome Free Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Favicon & App Icon -->
     <link rel="icon" type="image/png" href="/static/img/icon.png">
     <link rel="apple-touch-icon" href="/static/img/icon.png">
 
-    <!-- Inlined Fail-Safe Custom Styles -->
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap');
 
         body {
-            font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #0b0f19;
-            color: #f3f4f6;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #F8FAFC;
+            color: #111827;
             -webkit-font-smoothing: antialiased;
-            -moz-osx-font-smoothing: grayscale;
-            text-rendering: optimizeLegibility;
         }
 
         code, pre, .font-mono {
             font-family: 'JetBrains Mono', monospace;
         }
 
-        .glass-card {
-            background: #111827;
-            border: 1px solid #1f2937;
-            box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5);
-        }
-
-        .glass-nav {
-            background: #0b0f19;
-            border-bottom: 1px solid #1f2937;
-        }
-
-        .gradient-text {
-            background: linear-gradient(135deg, #a855f7 0%, #6366f1 50%, #3b82f6 100%);
+        .nexlev-wordmark {
+            background: linear-gradient(90deg, #1638C9 0%, #0EA5E9 55%, #84CC16 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
 
-        .gradient-btn {
-            background: linear-gradient(135deg, #9333ea 0%, #4f46e5 100%);
-            transition: all 0.25s ease-in-out;
+        .nexlev-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.05);
         }
 
-        .gradient-btn:hover {
-            background: linear-gradient(135deg, #a855f7 0%, #6366f1 100%);
-            box-shadow: 0 0 20px rgba(147, 51, 234, 0.4);
+        .nexlev-soft-panel {
+            background: #EEF2FF;
+            border: 1px solid #DCE3FB;
+        }
+
+        .nexlev-btn {
+            background: #1638C9;
+            color: #FFFFFF;
+            transition: all 0.2s ease;
+        }
+
+        .nexlev-btn:hover {
+            background: #102A9C;
+            box-shadow: 0 8px 20px -4px rgba(22, 56, 201, 0.35);
+        }
+
+        .picked-ai-badge {
+            position: relative;
+            background: linear-gradient(#ffffff, #ffffff) padding-box,
+                        linear-gradient(90deg, #1638C9, #06B6D4, #84CC16) border-box;
+            border: 1.5px solid transparent;
         }
 
         .tab-active {
-            border-bottom: 2px solid #a855f7;
-            color: #a855f7;
-            font-weight: 600;
+            background: #EEF2FF;
+            color: #1638C9;
+            border-color: #C7D2FE;
+            font-weight: 700;
         }
 
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar {
-            width: 6px;
-            height: 6px;
+        .sidebar-link-active {
+            background: #EEF2FF;
+            color: #1638C9;
+            font-weight: 700;
         }
 
-        ::-webkit-scrollbar-track {
-            background: #0b0f19;
-        }
-
-        ::-webkit-scrollbar-thumb {
-            background: #1f2937;
-            border-radius: 9999px;
-        }
-
-        ::-webkit-scrollbar-thumb:hover {
-            background: #374151;
-        }
-
-        @keyframes pulseGlow {
-            0%, 100% { opacity: 0.4; filter: drop-shadow(0 0 10px rgba(168, 85, 247, 0.2)); }
-            50% { opacity: 0.9; filter: drop-shadow(0 0 25px rgba(168, 85, 247, 0.6)); }
-        }
-
-        .pulse-glow {
-            animation: pulseGlow 2s infinite ease-in-out;
-        }
+        /* Custom clean scrollbar */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #CBD5E1; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94A3B8; }
     </style>
 </head>
-<body class="min-h-screen bg-[#0b0f19] text-gray-100 flex flex-col justify-between selection:bg-purple-500 selection:text-white">
+<body class="min-h-screen bg-[#F8FAFC] text-slate-900 flex flex-col">
 
-    <!-- Navbar -->
-    <header class="glass-nav sticky top-0 z-40 px-4 lg:px-8 py-3.5">
-        <div class="max-w-7xl mx-auto flex items-center justify-between">
+    <!-- Clean Sticky White Header (Nexlev Style) -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-4 lg:px-8 py-3">
+        <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
             <div class="flex items-center gap-3">
-                <img src="/static/img/icon.png" alt="TubeClone AI Logo" class="w-10 h-10 rounded-xl object-cover border border-purple-500/30 shadow-lg shadow-purple-500/20">
-                <div>
-                    <h1 class="text-lg font-bold gradient-text tracking-wide">TubeClone AI</h1>
-                    <p class="text-[11px] text-gray-400 font-medium">Channel Cloning & Niche Operating System</p>
+                <img src="/static/img/icon.png" alt="TubeClone AI" class="w-9 h-9 rounded-xl object-cover border border-slate-200 shadow-sm">
+                <div class="flex items-center gap-2">
+                    <span class="text-xl font-extrabold tracking-tight nexlev-wordmark">TUBECLONE</span>
+                    <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#EEF2FF] text-[#1638C9] border border-[#C7D2FE]">AI STUDIO</span>
                 </div>
             </div>
 
-            <div class="flex items-center gap-3">
-                <!-- System Status Badge -->
-                <div class="px-3 py-1.5 text-xs font-medium rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
-                    <i class="fa-solid fa-circle-check"></i> <span>System Ready</span>
+            <nav class="hidden md:flex items-center gap-6 text-sm font-bold text-slate-700">
+                <a href="#niche-explorer-section" class="hover:text-[#1638C9] transition-colors">Niche Finder</a>
+                <a href="#cloner-card" class="hover:text-[#1638C9] transition-colors">Channel Cloner</a>
+                <button type="button" onclick="toggleModal('cpm-rpm-modal', true)" class="hover:text-[#1638C9] transition-colors cursor-pointer">RPM Guide</button>
+            </nav>
+
+            <div class="flex items-center gap-2.5">
+                <div class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">
+                    <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                    <span>System Ready</span>
                 </div>
+                <button id="preview-sample-btn" onclick="loadSampleVisualDashboard()" class="px-4 py-2 nexlev-btn text-[13px] font-bold rounded-xl shadow-sm flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-wand-magic-sparkles"></i>
+                    <span>Preview Visual Studio</span>
+                </button>
             </div>
         </div>
     </header>
 
-    <!-- Main Container -->
-    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-
-        <!-- Hero Banner -->
-        <div class="text-center space-y-3">
-            <span class="inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold rounded-full bg-purple-500/10 text-purple-300 border border-purple-500/20">
-                <i class="fa-solid fa-bolt"></i> Automated YouTube Channel Operating System
+    <!-- Hero Banner (Clean White + Soft Lavender Accent) -->
+    <section class="bg-white border-b border-slate-200/80 py-8 px-4 sm:px-6 lg:px-8">
+        <div class="max-w-4xl mx-auto text-center space-y-4">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#EEF2FF] text-[#1638C9] text-xs font-bold border border-[#DCE3FB]">
+                <i class="fa-solid fa-sparkles"></i> Best AI Tools for Faceless &amp; Creator Channels
             </span>
-            <h2 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-white max-w-3xl mx-auto leading-tight">
-                Model Any Channel or <br>
-                <span class="gradient-text">Discover Unsaturated Niches.</span>
-            </h2>
-            <p class="text-gray-400 text-sm sm:text-base max-w-2xl mx-auto">
-                Paste any YouTube Channel URL or discover high-CPM, low-competition niches below. Automatically builds your channel setup, writes a full teleprompter script, generates beat-by-beat prompts, and exports to Word (.docx)!
+            <h1 class="text-3xl sm:text-5xl font-extrabold tracking-tight text-slate-900 leading-[1.12]">
+                Find profitable YouTube niches <br class="hidden sm:inline">
+                &amp; <span class="nexlev-wordmark">clone winning channels faster.</span>
+            </h1>
+            <p class="text-slate-700 text-sm sm:text-base max-w-2xl mx-auto font-medium">
+                Live outlier channels, real video thumbnail strips, RPM estimates, interactive Brand &amp; Thumbnail studios, Retention curves, and beat-by-beat Storyboards in one workspace.
             </p>
-            <div class="pt-2">
-                <button id="explore-niches-btn" onclick="toggleNicheExplorer()" class="px-4 py-2 bg-gradient-to-r from-amber-500/20 to-purple-500/20 border border-amber-500/30 text-amber-300 hover:text-white font-semibold text-xs rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 mx-auto cursor-pointer">
-                    <i class="fa-solid fa-fire text-amber-400"></i> Explore High-CPM Unsaturated Niches
+            <div class="flex flex-wrap items-center justify-center gap-3 pt-1">
+                <button id="explore-niches-btn" onclick="toggleNicheExplorer()" class="px-5 py-2.5 nexlev-btn font-bold text-sm rounded-xl flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-compass"></i> Browse AI Niche Finder
+                </button>
+                <button onclick="document.getElementById('cloner-card').scrollIntoView({behavior:'smooth'})" class="px-5 py-2.5 bg-white hover:bg-slate-50 text-slate-900 border border-slate-300 font-bold text-sm rounded-xl flex items-center gap-2 cursor-pointer transition-colors">
+                    <i class="fa-solid fa-bolt text-[#1638C9]"></i> Clone Channel URL
                 </button>
             </div>
         </div>
+    </section>
 
-        <!-- Trending Unsaturated Niches Container (VISIBLE BY DEFAULT) -->
-        <div id="niche-explorer-section" class="glass-card rounded-2xl p-6 border border-amber-500/30 space-y-4">
-            <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div>
-                    <h3 class="text-base font-bold text-amber-300 flex items-center gap-2">
-                        <i class="fa-solid fa-fire text-amber-400"></i> Dynamic Niche & Channel Discovery Engine
-                    </h3>
-                    <p class="text-xs text-gray-400">Real-time high-CPM, low-competition YouTube niches and top channel handles to clone.</p>
-                </div>
-                <button onclick="toggleModal('cpm-rpm-modal', true)" class="px-3 py-1.5 bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/20 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
-                    <i class="fa-solid fa-lightbulb text-amber-300"></i> What is CPM vs RPM?
-                </button>
-            </div>
+    <!-- SaaS Workspace Shell (Left Sidebar + Main Dashboard) -->
+    <div class="flex-grow max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
-            <!-- Search Bar for Any Custom Niche -->
-            <div class="relative flex items-center">
-                <input type="text" id="niche-search-input" placeholder="Type any keyword (e.g. 'AI Storytelling', 'Crypto', 'Real Estate', 'Horror', 'B2B Marketing')..."
-                       class="w-full pl-10 pr-24 py-2.5 bg-gray-950 border border-gray-800 rounded-xl text-xs text-gray-200 placeholder-gray-500 focus:outline-none focus:border-amber-500">
-                <div class="absolute left-3 text-gray-400 text-xs">
-                    <i class="fa-solid fa-magnifying-glass text-amber-400"></i>
-                </div>
-                <button onclick="searchCustomNiche()" class="absolute right-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white font-semibold text-xs rounded-lg transition-colors">
-                    Discover
-                </button>
-            </div>
-
-            <!-- Dynamic Category Filter Pills -->
-            <div class="flex items-center gap-2 overflow-x-auto pb-1 border-b border-gray-800">
-                <button onclick="switchNicheCategory('AI Storytelling & Dark Folklore')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    📜 AI Storytelling
-                </button>
-                <button onclick="switchNicheCategory('Faceless AI Video & Automation')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🎬 Faceless AI Videos
-                </button>
-                <button onclick="switchNicheCategory('Finance & Wealth')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-amber-500/20 text-amber-300 border border-amber-500/30 whitespace-nowrap">
-                    💰 Finance & Wealth
-                </button>
-                <button onclick="switchNicheCategory('AI & Technology')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🤖 AI & Tech
-                </button>
-                <button onclick="switchNicheCategory('Psychology & Human Habits')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🧠 Psychology & Mindset
-                </button>
-                <button onclick="switchNicheCategory('Health & Biohacking')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🧬 Health & Longevity
-                </button>
-                <button onclick="switchNicheCategory('History & Mystery')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🏛️ History & Mystery
-                </button>
-                <button onclick="switchNicheCategory('True Crime & Cyber')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🕵️ True Crime & Cyber
-                </button>
-                <button onclick="switchNicheCategory('Real Estate & Cashflow')" class="niche-cat-btn px-3 py-1.5 text-xs font-semibold rounded-lg bg-gray-900 text-gray-400 border border-gray-800 hover:text-gray-200 whitespace-nowrap">
-                    🏢 Real Estate
-                </button>
-            </div>
-
-            <div id="niche-cards-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 pt-2"></div>
-        </div>
-
-        <!-- Analyzer Input Form Card -->
-        <div class="glass-card rounded-2xl p-6 sm:p-8 shadow-2xl border border-gray-800 relative overflow-hidden">
-            <div class="absolute -top-24 -right-24 w-60 h-60 bg-purple-600/10 rounded-full blur-3xl pointer-events-none"></div>
-
-            <form id="analyze-form" class="space-y-6 relative z-10">
-                <!-- URL Input -->
-                <div class="space-y-2">
-                    <label for="youtube-url" class="block text-xs font-bold uppercase tracking-wider text-gray-300">
-                        Channel URL or Video Link (e.g. https://youtube.com/@ChannelName) <span class="text-purple-400">*</span>
-                    </label>
-                    <div class="relative flex items-center">
-                        <div class="absolute left-4 text-gray-400">
-                            <i class="fa-solid fa-layer-group text-purple-400 text-lg"></i>
-                        </div>
-                        <input type="url" id="youtube-url" required placeholder="Paste Channel URL (@handle) or specific Video link..."
-                               class="w-full pl-11 pr-28 py-3.5 bg-gray-950/80 border border-gray-800 rounded-xl text-sm text-gray-100 placeholder-gray-500 focus:outline-none focus:border-purple-500 focus:ring-1 focus:ring-purple-500 transition-all">
-                        <button type="button" onclick="document.getElementById('youtube-url').value=''" class="absolute right-3 px-2 py-1 text-xs text-gray-400 hover:text-gray-200 bg-gray-800 rounded-md transition-colors">
-                            Clear
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Format & Tone Controls -->
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-2">
-                    <!-- Format Options -->
-                    <div class="space-y-2">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-300">
-                            Target Output Format
-                        </label>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="format" value="Auto-Detect" checked class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-purple-600/20 peer-checked:border-purple-500 peer-checked:text-purple-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> Auto-Detect
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="format" value="Shorts" class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-purple-600/20 peer-checked:border-purple-500 peer-checked:text-purple-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-mobile-screen"></i> Shorts
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="format" value="Long-form" class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-purple-600/20 peer-checked:border-purple-500 peer-checked:text-purple-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-tv"></i> Long-Form
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="format" value="Educational Explainer" class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-purple-600/20 peer-checked:border-purple-500 peer-checked:text-purple-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-graduation-cap"></i> Explainer
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-
-                    <!-- Tone Options -->
-                    <div class="space-y-2">
-                        <label class="block text-xs font-bold uppercase tracking-wider text-gray-300">
-                            Desired Script Tone
-                        </label>
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tone" value="Auto-Detect" checked class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-indigo-600/20 peer-checked:border-indigo-500 peer-checked:text-indigo-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-wand-magic-sparkles text-indigo-400"></i> Auto-Detect
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tone" value="Punchy & Viral" class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-indigo-600/20 peer-checked:border-indigo-500 peer-checked:text-indigo-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-fire text-amber-500"></i> Punchy
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tone" value="Storytelling & Drama" class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-indigo-600/20 peer-checked:border-indigo-500 peer-checked:text-indigo-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-book-open text-purple-400"></i> Story
-                                </div>
-                            </label>
-                            <label class="cursor-pointer">
-                                <input type="radio" name="tone" value="Controversial & Bold" class="peer sr-only">
-                                <div class="px-2.5 py-2 text-center text-xs font-semibold rounded-lg bg-gray-900 border border-gray-800 text-gray-400 peer-checked:bg-indigo-600/20 peer-checked:border-indigo-500 peer-checked:text-indigo-300 transition-all flex items-center justify-center gap-1">
-                                    <i class="fa-solid fa-bullhorn text-red-400"></i> Bold
-                                </div>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Submit Button -->
-                <div class="pt-2">
-                    <button type="submit" id="submit-btn" class="w-full py-4 px-6 gradient-btn text-white font-bold text-sm sm:text-base rounded-xl shadow-lg flex items-center justify-center gap-2 tracking-wide cursor-pointer">
-                        <i class="fa-solid fa-bolt text-amber-300"></i> Execute Automated 12-State Channel Clone
+            <!-- Left Sidebar (Nexlev Niche Finder Shell) -->
+            <aside class="lg:col-span-3 xl:col-span-2 lg:sticky lg:top-20 space-y-4">
+                <div class="nexlev-card rounded-2xl p-3 space-y-1">
+                    <div class="px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-slate-600">Workspace</div>
+                    <button type="button" onclick="scrollToSection('niche-explorer-section')" class="w-full sidebar-link-active px-3 py-2.5 rounded-xl text-[13px] flex items-center gap-2.5 text-left transition-colors cursor-pointer">
+                        <i class="fa-solid fa-table-cells-large w-4"></i> Niche Overview
+                    </button>
+                    <button type="button" onclick="switchNicheCategory(currentNicheCategory)" class="w-full text-slate-800 hover:bg-slate-100 px-3 py-2.5 rounded-xl text-[13px] font-semibold flex items-center gap-2.5 text-left transition-colors cursor-pointer">
+                        <i class="fa-solid fa-wand-magic-sparkles w-4 text-[#1638C9]"></i> AI Recommendations
+                    </button>
+                    <button type="button" onclick="scrollToSection('cloner-card')" class="w-full text-slate-800 hover:bg-slate-100 px-3 py-2.5 rounded-xl text-[13px] font-semibold flex items-center gap-2.5 text-left transition-colors cursor-pointer">
+                        <i class="fa-solid fa-clone w-4 text-sky-600"></i> Channel Cloner
+                    </button>
+                    <button type="button" onclick="loadSampleVisualDashboard()" class="w-full text-slate-800 hover:bg-slate-100 px-3 py-2.5 rounded-xl text-[13px] font-semibold flex items-center gap-2.5 text-left transition-colors cursor-pointer">
+                        <i class="fa-solid fa-clapperboard w-4 text-emerald-700"></i> Visual Studio Demo
+                    </button>
+                    <button type="button" onclick="toggleModal('cpm-rpm-modal', true)" class="w-full text-slate-800 hover:bg-slate-100 px-3 py-2.5 rounded-xl text-[13px] font-semibold flex items-center gap-2.5 text-left transition-colors cursor-pointer">
+                        <i class="fa-solid fa-sack-dollar w-4 text-amber-600"></i> RPM Predictor Guide
                     </button>
                 </div>
-            </form>
+
+                <!-- Sidebar Helper Card -->
+                <div class="nexlev-soft-panel rounded-2xl p-4 space-y-2 hidden lg:block">
+                    <div class="text-[13px] font-extrabold text-slate-900 flex items-center gap-1.5">
+                        <i class="fa-solid fa-bolt text-[#1638C9]"></i> Outlier Hunting Tip
+                    </div>
+                    <p class="text-xs text-slate-800 leading-relaxed font-medium">
+                        Look for channels with an <strong class="text-emerald-800">Outlier Score 4.0x+</strong> and click any video thumbnail in <strong>Most Popular Videos</strong> to clone that exact format.
+                    </p>
+                </div>
+            </aside>
+
+            <!-- Main Dashboard Column -->
+            <main class="lg:col-span-9 xl:col-span-10 space-y-6 min-w-0">
+
+                <!-- NICHE & CHANNEL DISCOVERY ENGINE (Nexlev Niche Finder UI) -->
+                <section id="niche-explorer-section" class="nexlev-card rounded-2xl p-5 sm:p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div>
+                            <div class="flex items-center gap-2.5">
+                                <h2 class="text-lg sm:text-xl font-extrabold text-slate-900">AI Niche &amp; Outlier Channel Finder</h2>
+                                <span id="niche-results-count" class="px-2.5 py-0.5 rounded-full bg-[#EEF2FF] text-[#1638C9] text-xs font-bold">6 Results</span>
+                            </div>
+                            <p class="text-[13px] text-slate-700 font-medium mt-0.5">Real-time YouTube channel cards, Outlier Scores, RPM ranges, and Most Popular Videos strips.</p>
+                        </div>
+                        <button onclick="toggleModal('cpm-rpm-modal', true)" class="px-3.5 py-2 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-xl text-xs font-bold transition-colors flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+                            <i class="fa-solid fa-chart-simple"></i> CPM vs RPM Guide
+                        </button>
+                    </div>
+
+                    <!-- Search Bar -->
+                    <div class="relative flex items-center">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 text-slate-600 text-sm"></i>
+                        <input type="text" id="niche-search-input" placeholder="Search AI Recommendations or keyword (e.g. 'AI Storytelling', 'Finance', 'Horror', 'Real Estate')..."
+                               class="w-full pl-10 pr-28 py-3 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-[#1638C9] focus:ring-2 focus:ring-[#1638C9]/15 transition-all">
+                        <button onclick="searchCustomNiche()" class="absolute right-1.5 px-4 py-2 nexlev-btn font-bold text-[13px] rounded-lg cursor-pointer">
+                            Search
+                        </button>
+                    </div>
+
+                    <!-- Quick Preset Filter Chips + Sort Strip (Nexlev Style) -->
+                    <div class="space-y-3">
+                        <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                            <button type="button" onclick="applyNicheFilter('all', this)" class="niche-filter-chip px-3.5 py-1.5 rounded-full text-[13px] font-bold bg-slate-900 text-white whitespace-nowrap cursor-pointer">All Niches</button>
+                            <button type="button" onclick="applyNicheFilter('outliers', this)" class="niche-filter-chip px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-white text-slate-800 border border-slate-300 hover:border-slate-400 whitespace-nowrap cursor-pointer">Outliers (4.0x+)</button>
+                            <button type="button" onclick="applyNicheFilter('high-cpm', this)" class="niche-filter-chip px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-white text-slate-800 border border-slate-300 hover:border-slate-400 whitespace-nowrap cursor-pointer">High CPM ($30+)</button>
+                            <button type="button" onclick="applyNicheFilter('low-comp', this)" class="niche-filter-chip px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-white text-slate-800 border border-slate-300 hover:border-slate-400 whitespace-nowrap cursor-pointer">Low Competition</button>
+                            <button type="button" onclick="applyNicheFilter('high-demand', this)" class="niche-filter-chip px-3.5 py-1.5 rounded-full text-[13px] font-semibold bg-white text-slate-800 border border-slate-300 hover:border-slate-400 whitespace-nowrap cursor-pointer">Demand 96+</button>
+                        </div>
+
+                        <!-- Category Switcher Pills -->
+                        <div class="flex items-center gap-2 overflow-x-auto pb-2 border-b border-slate-200">
+                            <button onclick="switchNicheCategory('Finance & Wealth', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-bold rounded-lg bg-[#EEF2FF] text-[#1638C9] border border-[#C7D2FE] whitespace-nowrap cursor-pointer">💰 Finance &amp; Wealth</button>
+                            <button onclick="switchNicheCategory('AI Storytelling & Dark Folklore', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">📜 AI Storytelling</button>
+                            <button onclick="switchNicheCategory('Faceless AI Video & Automation', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🎬 Faceless AI Videos</button>
+                            <button onclick="switchNicheCategory('AI & Technology', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🤖 AI &amp; Tech</button>
+                            <button onclick="switchNicheCategory('Psychology & Human Habits', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🧠 Psychology</button>
+                            <button onclick="switchNicheCategory('Health & Biohacking', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🧬 Health &amp; Biohacking</button>
+                            <button onclick="switchNicheCategory('History & Mystery', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🏛️ History &amp; Mystery</button>
+                            <button onclick="switchNicheCategory('True Crime & Cyber', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🕵️ True Crime</button>
+                            <button onclick="switchNicheCategory('Real Estate & Cashflow', this)" class="niche-cat-btn px-3.5 py-1.5 text-[13px] font-semibold rounded-lg bg-slate-50 text-slate-800 border border-slate-200 hover:bg-slate-100 whitespace-nowrap cursor-pointer">🏢 Real Estate</button>
+                        </div>
+
+                        <!-- Sort Bar -->
+                        <div class="flex flex-wrap items-center justify-between gap-2 text-[13px] text-slate-700">
+                            <div class="flex items-center gap-3 flex-wrap">
+                                <span class="font-bold text-slate-800">Sort:</span>
+                                <button type="button" onclick="applyNicheSort('default', this)" class="niche-sort-btn font-bold text-[#1638C9] cursor-pointer">↑↓ Recommended</button>
+                                <button type="button" onclick="applyNicheSort('cpm', this)" class="niche-sort-btn font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">↑↓ Highest CPM</button>
+                                <button type="button" onclick="applyNicheSort('outlier', this)" class="niche-sort-btn font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">↑↓ Outlier Score</button>
+                                <button type="button" onclick="applyNicheSort('demand', this)" class="niche-sort-btn font-semibold text-slate-700 hover:text-slate-900 cursor-pointer">↑↓ Demand Score</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Channel & Niche Visual Feed (Full-Width Nexlev Channel Cards) -->
+                    <div id="niche-cards-grid" class="space-y-4"></div>
+                </section>
+
+                <!-- CHANNEL CLONER INPUT CARD -->
+                <section id="cloner-card" class="nexlev-card rounded-2xl p-6 space-y-5">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <div>
+                            <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 flex items-center gap-2">
+                                <i class="fa-solid fa-bolt text-[#1638C9]"></i> 12-State Channel &amp; Video Cloner
+                            </h2>
+                            <p class="text-[13px] text-slate-700 font-medium">Paste any YouTube Channel (@handle), Video URL, or Topic to generate a complete visual production package.</p>
+                        </div>
+                        <span class="picked-ai-badge px-3 py-1 rounded-full text-xs font-bold text-slate-800 self-start">
+                            <i class="fa-solid fa-sparkles text-[#1638C9] mr-1"></i> Picked by AI Engine
+                        </span>
+                    </div>
+
+                    <form id="analyze-form" class="space-y-5">
+                        <div class="space-y-1.5">
+                            <label for="youtube-url" class="block text-xs font-extrabold uppercase tracking-wider text-slate-800">
+                                Channel URL or Video Link <span class="text-[#1638C9]">*</span>
+                            </label>
+                            <div class="relative flex items-center">
+                                <i class="fa-brands fa-youtube absolute left-4 text-red-500 text-lg"></i>
+                                <input type="text" id="youtube-url" required placeholder="https://youtube.com/@ChannelName or any YouTube video URL or topic..."
+                                       class="w-full pl-11 pr-24 py-3.5 bg-slate-50 border border-slate-300 rounded-xl text-sm text-slate-900 placeholder-slate-500 focus:outline-none focus:bg-white focus:border-[#1638C9] focus:ring-2 focus:ring-[#1638C9]/15 transition-all">
+                                <button type="button" onclick="document.getElementById('youtube-url').value=''" class="absolute right-3 px-3 py-1 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white border border-slate-300 rounded-lg transition-colors cursor-pointer">
+                                    Clear
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div class="space-y-2">
+                                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-800">Target Output Format</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <label class="cursor-pointer flex-1 min-w-[95px]">
+                                        <input type="radio" name="format" value="Auto-Detect" checked class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer flex-1 min-w-[95px]">
+                                        <input type="radio" name="format" value="Shorts" class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-mobile-screen"></i> Shorts
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer flex-1 min-w-[110px]">
+                                        <input type="radio" name="format" value="Long-form" class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-tv"></i> Long-Form
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer flex-1 min-w-[105px]">
+                                        <input type="radio" name="format" value="Educational Explainer" class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-graduation-cap"></i> Explainer
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2">
+                                <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-800">Desired Script Tone</label>
+                                <div class="flex flex-wrap gap-2">
+                                    <label class="cursor-pointer flex-1 min-w-[90px]">
+                                        <input type="radio" name="tone" value="Auto-Detect" checked class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-wand-magic-sparkles"></i> Auto
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer flex-1 min-w-[95px]">
+                                        <input type="radio" name="tone" value="Punchy & Viral" class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-fire text-amber-500"></i> Punchy
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer flex-1 min-w-[90px]">
+                                        <input type="radio" name="tone" value="Storytelling & Drama" class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-book-open text-indigo-600"></i> Story
+                                        </div>
+                                    </label>
+                                    <label class="cursor-pointer flex-1 min-w-[90px]">
+                                        <input type="radio" name="tone" value="Controversial & Bold" class="peer sr-only">
+                                        <div class="px-3 py-2.5 text-center text-[13px] font-bold rounded-xl bg-slate-50 border border-slate-300 text-slate-800 peer-checked:bg-[#EEF2FF] peer-checked:border-[#1638C9] peer-checked:text-[#1638C9] transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+                                            <i class="fa-solid fa-bullhorn text-red-500"></i> Bold
+                                        </div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button type="submit" id="submit-btn" class="w-full py-3.5 px-6 nexlev-btn font-bold text-sm sm:text-base rounded-xl flex items-center justify-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-bolt"></i> Execute Automated 12-State Channel Clone
+                        </button>
+                    </form>
+                </section>
+
+                <!-- Loading Indicator -->
+                <div id="loading-section" class="hidden nexlev-card rounded-2xl p-8 text-center space-y-4 border-[#C7D2FE]">
+                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-[#EEF2FF] text-[#1638C9] text-2xl animate-pulse">
+                        <i class="fa-solid fa-brain"></i>
+                    </div>
+                    <h3 class="text-lg font-extrabold text-slate-900">Running 12-State AI Channel Clone Pipeline...</h3>
+                    <p class="text-sm text-slate-700 max-w-md mx-auto">
+                        Analyzing transcripts, building branding brief, extracting Style DNA, writing full teleprompter script, and generating beat-by-beat visual storyboards.
+                    </p>
+                    <div class="w-full max-w-xs mx-auto bg-slate-100 rounded-full h-2 overflow-hidden">
+                        <div class="bg-gradient-to-r from-[#1638C9] via-sky-500 to-[#84CC16] h-full w-2/3 animate-pulse rounded-full"></div>
+                    </div>
+                </div>
+
+                <!-- Results Display Section -->
+                <div id="results-section" class="hidden space-y-6"></div>
+
+            </main>
         </div>
+    </div>
 
-        <!-- Loading Indicator -->
-        <div id="loading-section" class="hidden glass-card rounded-2xl p-8 text-center space-y-4 border border-purple-500/30">
-            <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-500/20 text-purple-400 text-2xl pulse-glow mb-2">
-                <i class="fa-solid fa-brain"></i>
-            </div>
-            <h3 class="text-lg font-bold text-white">Running 12-State AI Channel Clone Pipeline...</h3>
-            <p class="text-xs text-gray-400 max-w-md mx-auto">
-                Analyzing transcripts, building branding brief, extracting Style DNA, writing full teleprompter script, and generating beat-by-beat prompts.
-            </p>
-            <div class="w-full max-w-xs mx-auto bg-gray-900 rounded-full h-1.5 overflow-hidden">
-                <div class="bg-gradient-to-r from-purple-500 to-indigo-500 h-full w-2/3 animate-pulse"></div>
-            </div>
-        </div>
-
-        <!-- Results Display Section -->
-        <div id="results-section" class="hidden space-y-6"></div>
-
-    </main>
-
-    <!-- Footer -->
-    <footer class="glass-nav py-4 border-t border-gray-800 text-center text-xs text-gray-500">
-        <p>TubeClone AI — Built for Creators & YouTube Channel Automation</p>
+    <!-- Clean Footer -->
+    <footer class="bg-[#102A9C] text-white py-5 px-4 text-center text-xs">
+        <p class="font-medium opacity-90">TubeClone AI — Visual YouTube Niche Finder &amp; Channel Cloning Studio</p>
     </footer>
 
-    <!-- CPM vs RPM Explanation Modal for Creators -->
-    <div id="cpm-rpm-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="glass-card max-w-lg w-full rounded-2xl p-6 border border-emerald-500/40 space-y-5 relative overflow-y-auto max-h-[90vh]">
-            <button onclick="toggleModal('cpm-rpm-modal', false)" class="absolute top-4 right-4 text-gray-400 hover:text-white">
+    <!-- CPM vs RPM Visual Explanation Modal -->
+    <div id="cpm-rpm-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white max-w-lg w-full rounded-2xl p-6 border border-slate-200 shadow-2xl space-y-5 relative overflow-y-auto max-h-[90vh]">
+            <button onclick="toggleModal('cpm-rpm-modal', false)" class="absolute top-4 right-4 text-slate-400 hover:text-slate-700 cursor-pointer">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
 
             <div class="flex items-center gap-3">
-                <div class="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center text-lg">
+                <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 border border-emerald-200 flex items-center justify-center text-lg">
                     <i class="fa-solid fa-sack-dollar"></i>
                 </div>
                 <div>
-                    <h3 class="text-base font-bold text-white">Understanding YouTube CPM vs. RPM</h3>
-                    <p class="text-xs text-gray-400">How YouTube Monetization & Niche Revenue Work</p>
+                    <h3 class="text-base font-extrabold text-slate-900">Understanding YouTube CPM vs. RPM</h3>
+                    <p class="text-xs text-slate-500">How Niche Monetization &amp; Revenue Work</p>
                 </div>
             </div>
 
-            <div class="space-y-4 text-xs">
-                <!-- CPM Box -->
-                <div class="p-3.5 bg-gray-950/90 rounded-xl border border-gray-800 space-y-1">
+            <div class="space-y-3 text-sm">
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                     <div class="flex items-center justify-between">
-                        <span class="font-bold text-emerald-400 uppercase text-[11px]">CPM (Cost Per Mille)</span>
-                        <span class="text-[10px] text-gray-400">Advertiser Budget Metric</span>
+                        <span class="font-bold text-emerald-700 uppercase text-xs">CPM (Cost Per Mille)</span>
+                        <span class="text-xs font-semibold text-slate-600">Advertiser Budget</span>
                     </div>
-                    <p class="text-gray-300">
-                        What <strong>advertisers pay</strong> YouTube for every 1,000 ad impressions. High-CPM niches (like Finance or AI) attract wealthy corporate advertisers willing to pay $25 - $50+ CPM.
-                    </p>
+                    <p class="text-slate-800 text-[13px]">What <strong>advertisers pay</strong> YouTube per 1,000 ad impressions. Finance &amp; AI niches regularly attract $25–$50+ CPM.</p>
                 </div>
 
-                <!-- RPM Box -->
-                <div class="p-3.5 bg-gray-950/90 rounded-xl border border-gray-800 space-y-1">
+                <div class="p-3.5 bg-slate-50 rounded-xl border border-slate-200 space-y-1">
                     <div class="flex items-center justify-between">
-                        <span class="font-bold text-amber-400 uppercase text-[11px]">RPM (Revenue Per Mille)</span>
-                        <span class="text-[10px] text-gray-400">Creator Net Earnings Metric</span>
+                        <span class="font-bold text-[#1638C9] uppercase text-xs">RPM (Revenue Per Mille)</span>
+                        <span class="text-xs font-semibold text-slate-600">Creator Take-Home</span>
                     </div>
-                    <p class="text-gray-300">
-                        What <strong>YOU actually take home</strong> for every 1,000 total video views after YouTube takes its 45% cut and accounts for unmonetized views.
-                    </p>
+                    <p class="text-slate-800 text-[13px]">What <strong>YOU earn</strong> per 1,000 total video views after YouTube's 45% share and unmonetized views.</p>
                 </div>
 
-                <!-- Example Breakdown -->
-                <div class="p-3.5 bg-purple-950/20 rounded-xl border border-purple-500/30 space-y-2">
-                    <span class="font-bold text-purple-300 uppercase text-[11px] block">Real-World Revenue Comparison</span>
-                    <ul class="space-y-1.5 text-gray-300">
-                        <li class="flex justify-between items-center">
-                            <span>💰 <strong>High-CPM Niche</strong> (Finance / AI / Real Estate):</span>
-                            <span class="text-emerald-400 font-bold">$8,000 - $18,000 per 1M views</span>
-                        </li>
-                        <li class="flex justify-between items-center border-t border-gray-800/80 pt-1.5">
-                            <span>🎮 <strong>Low-CPM Niche</strong> (Gaming / Memes / Vlogs):</span>
-                            <span class="text-red-400 font-bold">$1,000 - $2,000 per 1M views</span>
-                        </li>
-                    </ul>
+                <!-- Visual Revenue Bar Chart Breakdown -->
+                <div class="p-4 bg-[#EEF2FF] rounded-xl border border-[#DCE3FB] space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="font-bold text-[#1638C9] uppercase text-xs">Revenue Per 1M Views (Visual Comparison)</span>
+                        <span class="text-xs font-semibold text-slate-700">Est. Creator RPM</span>
+                    </div>
+                    <div class="space-y-2.5">
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-900 font-bold">💰 Finance / Real Estate / B2B</span>
+                                <span class="text-emerald-700 font-extrabold">$12,000 – $22,000</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-slate-200">
+                                <div class="h-full bg-gradient-to-r from-emerald-500 to-[#84CC16] rounded-full" style="width: 92%"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-900 font-bold">🤖 AI &amp; Software Tutorials</span>
+                                <span class="text-[#1638C9] font-extrabold">$8,000 – $16,000</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-slate-200">
+                                <div class="h-full bg-gradient-to-r from-[#1638C9] to-sky-400 rounded-full" style="width: 72%"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-900 font-bold">📜 Storytelling / History / Mystery</span>
+                                <span class="text-amber-700 font-extrabold">$4,500 – $10,000</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-slate-200">
+                                <div class="h-full bg-gradient-to-r from-amber-500 to-orange-400 rounded-full" style="width: 48%"></div>
+                            </div>
+                        </div>
+                        <div class="space-y-1">
+                            <div class="flex justify-between text-xs">
+                                <span class="text-slate-900 font-bold">🎮 Gaming / Memes / Vlogs</span>
+                                <span class="text-rose-700 font-extrabold">$1,000 – $2,200</span>
+                            </div>
+                            <div class="w-full h-2.5 bg-white rounded-full overflow-hidden border border-slate-200">
+                                <div class="h-full bg-gradient-to-r from-rose-500 to-red-400 rounded-full" style="width: 14%"></div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <div class="pt-2 text-right">
-                <button onclick="toggleModal('cpm-rpm-modal', false)" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs rounded-xl transition-colors">
+            <div class="pt-1 text-right">
+                <button onclick="toggleModal('cpm-rpm-modal', false)" class="px-4 py-2 nexlev-btn font-bold text-xs rounded-xl cursor-pointer">
                     Got it! Explore High-CPM Niches
                 </button>
             </div>
@@ -404,13 +473,13 @@
 
     <!-- Toast Notification -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 hidden translate-y-10 opacity-0 transition-all duration-300">
-        <div class="flex items-center gap-3 px-4 py-3 bg-gray-900/90 text-white rounded-xl border border-purple-500/40 shadow-2xl backdrop-blur-md text-xs font-medium">
-            <i id="toast-icon" class="fa-solid fa-circle-check text-purple-400"></i>
+        <div class="flex items-center gap-3 px-4 py-3 bg-slate-900 text-white rounded-xl border border-slate-700 shadow-2xl text-xs font-semibold">
+            <i id="toast-icon" class="fa-solid fa-circle-check text-[#84CC16]"></i>
             <span id="toast-msg">Toast message</span>
         </div>
     </div>
 
-    <!-- JS Application script with Cache Busting -->
-    <script src="/static/js/main.js?v=3.5.0"></script>
+    <script src="/static/js/visuals.js?v=5.3.0"></script>
+    <script src="/static/js/main.js?v=5.3.0"></script>
 </body>
 </html>
